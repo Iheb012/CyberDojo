@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head><meta charset="UTF-8"><title>Invitation acceptée — CyberDojo</title></head>
+<body style="margin:0; padding:24px; background:#050a0a; font-family:'Courier New', Courier, monospace; color:#d8ffe6;">
+    <table role="presentation" style="max-width:620px; margin:auto; background:#081715; border:1px solid #17463c; border-radius:6px;">
+        <tr>
+            <td style="padding:18px 22px; border-bottom:1px solid #17463c; color:#39ff14; font-size:18px; font-weight:bold;">
+                🛡️ CYBERDOJO <span style="color:#79a68f; font-size:11px; letter-spacing:.2em;">SECURITY TERMINAL</span>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:24px 22px;">
+                <p>Bonjour {{ expediteur.pseudo }},</p>
+                <p>Confirmation : votre invitation pour la CTF <strong style="color:#39ff14;">{{ ctf.icone }} {{ ctf.titre }}</strong>
+                   a été <strong style="color:#39ff14;">acceptée</strong>.</p>
+                <p>
+                    Adresse ayant accepté : <strong>{{ destinataireEmail }}</strong><br>
+                    Équipe : <strong>{{ equipe.nom }}</strong><br>
+                    Acceptée le : {{ invitation.accepteLe|date('d/m/Y H:i') }}
+                </p>
+                <p class="cd-help" style="color:#79a68f; font-size:12px;">Cette acceptation ne concerne que cette CTF.</p>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:14px 22px; border-top:1px solid #17463c; color:#79a68f; font-size:11px;">
+                Learn &laquo; Practice &laquo; Protect — CyberDojo Academy
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

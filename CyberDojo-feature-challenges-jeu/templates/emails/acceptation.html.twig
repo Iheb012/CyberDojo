@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Invitation acceptée — CyberDojo</title>
+</head>
+<body style="margin:0; padding:24px 12px; background:#061019; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; color:#e8f1ff;">
+    <table role="presentation" style="max-width:620px; width:100%; margin:auto; background:linear-gradient(160deg,#0d1b2f,#08111f); border:1px solid #1e3a5f; border-radius:14px; overflow:hidden;">
+        <tr>
+            <td style="padding:22px 26px; border-bottom:1px solid #1e3a5f;">
+                <span style="display:inline-block; width:32px; height:32px; line-height:32px; text-align:center; border-radius:9px; background:#123257; color:#7dd3fc; font-size:18px;">🛡️</span>
+                <strong style="margin-left:10px; color:#ffffff; font-size:17px;">CyberDojo</strong>
+                <span style="margin-left:8px; color:#8fa8c4; font-size:12px;">Academy</span>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:28px 26px;">
+                <p style="margin:0 0 16px; color:#8fa8c4; font-size:12px; text-transform:uppercase; letter-spacing:.16em;">Invitation acceptée</p>
+                <p style="margin:0 0 14px; font-size:17px; font-weight:600; color:#ffffff;">Bonjour {{ expediteur.pseudo }},</p>
+                <p style="margin:0 0 18px; line-height:1.6;">
+                    Votre invitation pour la CTF <strong>{{ ctf.titre }}</strong> a été acceptée.
+                </p>
+                <p style="margin:0 0 18px; color:#b9c9dd; line-height:1.6; font-size:14px;">
+                    Adresse invitée : <strong>{{ destinataireEmail }}</strong><br>
+                    Équipe : <strong>{{ equipe.nom }}</strong><br>
+                    Acceptée le : {{ invitation.accepteLe|date('d/m/Y H:i') }}
+                </p>
+                <p style="margin:0; color:#8fa8c4; font-size:13px;">Cette acceptation ne concerne que cette CTF.</p>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:16px 26px; border-top:1px solid #1e3a5f; color:#8fa8c4; font-size:12px;">
+                Learn · Practice · Protect — CyberDojo Academy
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

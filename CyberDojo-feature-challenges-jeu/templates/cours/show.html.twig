@@ -1,0 +1,56 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ cours.titre }} — CyberDojo{% endblock %}
+
+{% block body %}
+    <div class="cd-window">
+        <div class="cd-window-bar">
+            <span class="cd-dot"></span><span class="cd-dot"></span><span class="cd-dot"></span>
+            <span class="cd-window-title">Cours</span>
+        </div>
+        <div class="cd-window-body">
+            <h1 class="cd-heading">{{ cours.titre }}</h1>
+            <p class="cd-subheading">{{ cours.niveau|capitalize }} · {{ cours.categorie ? cours.categorie.nom : 'Général' }}</p>
+            <p>{{ cours.description }}</p>
+
+            <h2 class="cd-section-title">Modules</h2>
+            <ul class="cd-list">
+                {% for module in modules %}
+                    {% set valide = module.id in modulesValides %}
+                    <li class="cd-list-item">
+                        <span class="cd-index">{{ loop.index }}</span>
+                        <div class="cd-list-main">
+                            <div class="cd-list-title">{{ module.titre }}{% if valide %} <span class="cd-badge cd-badge-cyan">Validé</span>{% endif %}</div>
+                            <div class="cd-list-sub">{{ module.description }}</div>
+                            <div class="cd-help">{{ module.contenu }}</div>
+                            {% if app.user and not valide %}
+                                <form method="post" action="{{ path('app_cours_module_valider', {slug: cours.slug, module: module.id}) }}" style="margin-top:.5rem;">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('module-' ~ module.id) }}">
+                                    <button class="cd-button cd-button-small" type="submit">Valider ce module</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </li>
+                {% else %}
+                    <li class="cd-list-item">Aucun module.</li>
+                {% endfor %}
+            </ul>
+
+            {% if certificat %}
+                <div class="cd-alert cd-alert-success">
+                    ✓ Certificat déjà obtenu : {{ certificat.code }}
+                    <a class="cd-button cd-button-small" href="{{ path('app_certificat_pdf', {code: certificat.code}) }}">PDF</a>
+                </div>
+            {% elseif app.user and tousModulesValides %}
+                <form method="post" action="{{ path('app_cours_terminer', {slug: cours.slug}) }}" style="margin-top:1rem;">
+                    <input type="hidden" name="_token" value="{{ csrf_token('cours-' ~ cours.id) }}">
+                    <button class="cd-button" type="submit">Valider le cours et obtenir le certificat</button>
+                </form>
+            {% elseif app.user %}
+                <div class="cd-lock-note">Validez tous les modules ci-dessus pour débloquer votre certificat.</div>
+            {% else %}
+                <div class="cd-lock-note">Connectez-vous pour valider ce cours et obtenir votre certificat.</div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

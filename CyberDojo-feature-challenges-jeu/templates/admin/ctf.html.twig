@@ -1,0 +1,190 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Console CTF — CyberDojo{% endblock %}
+
+{% block body %}
+<div class="cd-admin">
+    <h1 class="cd-heading">Console CTF · Administration</h1>
+    <p class="cd-subheading">Pilotage des missions, des agents, des invitations et des conditions de certification. Aucune attribution manuelle de certificat n’est possible.</p>
+
+    <section class="cd-admin-section">
+        <h2>Missions CTF</h2>
+        <div class="cd-admin-scroll">
+            <table class="cd-admin-table">
+                <thead><tr><th>Mission</th><th>Mode</th><th>État</th><th>Épreuves</th><th>Équipes</th><th>Joueurs</th><th>Certificats</th><th>Invitations</th><th>Actions</th></tr></thead>
+                <tbody>
+                {% for row in ctfs %}
+                    <tr>
+                        <td><strong>{{ row.ctf.titre }}</strong></td>
+                        <td>{{ row.ctf.estEquipe() ? 'Équipe' : 'Solo' }} · {{ row.ctf.difficulte }}</td>
+                        <td><span class="cd-admin-badge {{ row.ctf.actif ? 'is-on' : 'is-off' }}">{{ row.ctf.actif ? 'Active' : 'Désactivée' }}</span></td>
+                        <td>{{ row.challenges }}</td>
+                        <td>{{ row.equipes }}</td>
+                        <td>{{ row.participations }}</td>
+                        <td>{{ row.certificats }}</td>
+                        <td>{{ row.envois.attente }} attente · {{ row.envois.envoye }} envoyées · {{ row.envois.echec }} échecs</td>
+                        <td>
+                            <a class="cd-button cd-button-small" href="{{ path('app_admin_ctf_edit', {slug: row.ctf.slug}) }}">Modifier</a>
+                            <form method="post" action="{{ path('app_admin_ctf_toggle', {slug: row.ctf.slug}) }}" class="cd-admin-inline">
+                                <input type="hidden" name="_token" value="{{ row.csrfActivation }}">
+                                <button type="submit" class="cd-button cd-button-small cd-button-amber">{{ row.ctf.actif ? 'Désactiver' : 'Activer' }}</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="9">Aucune mission CTF enregistrée.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p><a class="cd-button cd-button-cyan" href="{{ path('app_ctf_new') }}">Créer une mission CTF</a></p>
+    </section>
+
+    <section class="cd-admin-section">
+        <h2>Invitations et états d’envoi</h2>
+        <div class="cd-admin-scroll">
+            <table class="cd-admin-table">
+                <thead><tr><th>Adresse invitée</th><th>Mission</th><th>Équipe</th><th>État</th><th>Expiration</th><th>Tentatives</th><th>Actions</th></tr></thead>
+                <tbody>
+                {% for invitation in invitations %}
+                    <tr>
+                        <td><strong>{{ invitation.email }}</strong>{% if invitation.dernierErreur %}<br><small class="cd-admin-error">Dernier envoi non abouti</small>{% endif %}</td>
+                        <td>{{ invitation.ctf ? invitation.ctf.titre : '—' }}</td>
+                        <td>{{ invitation.equipe ? invitation.equipe.nom : '—' }}</td>
+                        <td>
+                            {% if invitation.statut.value == 'en_attente' %}
+                                {% if invitation.statutEnvoi == 'envoye' %}<span class="cd-admin-badge is-on">Email envoyé</span>
+                                {% elseif invitation.statutEnvoi == 'echec' %}<span class="cd-admin-badge is-error">Échec d’envoi</span>
+                                {% else %}<span class="cd-admin-badge">En attente</span>{% endif %}
+                            {% elseif invitation.statut.value == 'acceptee' %}<span class="cd-admin-badge is-on">Acceptée</span>
+                            {% elseif invitation.statut.value == 'expiree' %}<span class="cd-admin-badge is-off">Expirée</span>
+                            {% elseif invitation.statut.value == 'annulee' %}<span class="cd-admin-badge is-off">Révoquée</span>
+                            {% else %}<span class="cd-admin-badge is-off">{{ invitation.statut.libelle }}</span>{% endif %}
+                        </td>
+                        <td>{{ invitation.expireLe|date('d/m/Y H:i') }}</td>
+                        <td>{{ invitation.tentativesEnvoi }}</td>
+                        <td>
+                            {% if invitation.statut.value == 'en_attente' %}
+                                <form method="post" action="{{ path('app_admin_invitation_resend', {invitation: invitation.id}) }}" class="cd-admin-inline">
+                                    <input type="hidden" name="_token" value="{{ csrfInvitations[invitation.id].renvoyer }}">
+                                    <button type="submit" class="cd-button cd-button-small">Renvoyer</button>
+                                </form>
+                                <form method="post" action="{{ path('app_admin_invitation_revoke', {invitation: invitation.id}) }}" class="cd-admin-inline">
+                                    <input type="hidden" name="_token" value="{{ csrfInvitations[invitation.id].revoquer }}">
+                                    <button type="submit" class="cd-button cd-button-small cd-button-amber">Révoquer</button>
+                                </form>
+                            {% else %}—{% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="7">Aucune invitation enregistrée.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="cd-admin-section">
+        <h2>Agents et progression</h2>
+        <div class="cd-admin-scroll">
+            <table class="cd-admin-table">
+                <thead><tr><th>Agent</th><th>E-mail</th><th>Rôle</th><th>Parcours</th><th>Certificats</th><th>Participations</th></tr></thead>
+                <tbody>
+                {% for agent in agents %}
+                    <tr>
+                        <td><strong>{{ agent.user.pseudo }}</strong></td>
+                        <td>{{ agent.user.email }}</td>
+                        <td>{{ agent.user.estAdmin() ? 'Commandant' : 'Agent' }}</td>
+                        <td>{{ agent.progression.terminees }}/{{ agent.progression.total }} · {{ agent.progression.pourcentage }} %</td>
+                        <td>{{ agent.certificats }}</td>
+                        <td>{{ agent.participations }}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6">Aucun agent enregistré.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="cd-admin-section">
+        <h2>Cours · conditions de certification</h2>
+        <p class="cd-help">Un certificat de cours est délivré automatiquement lorsque tous les modules publiés ont été validés. Masquer un cours retire cette condition.</p>
+        <div class="cd-admin-scroll">
+            <table class="cd-admin-table">
+                <thead><tr><th>Cours</th><th>Niveau</th><th>Modules</th><th>Publication</th><th>Action</th></tr></thead>
+                <tbody>
+                {% for item in cours %}
+                    <tr>
+                        <td><strong>{{ item.titre }}</strong></td>
+                        <td>{{ item.niveau }}</td>
+                        <td>{{ item.modules|length }}</td>
+                        <td><span class="cd-admin-badge {{ item.publie ? 'is-on' : 'is-off' }}">{{ item.publie ? 'Publié' : 'Masqué' }}</span></td>
+                        <td>
+                            <form method="post" action="{{ path('app_admin_cours_publish', {cours: item.id}) }}" class="cd-admin-inline">
+                                <input type="hidden" name="_token" value="{{ csrfCours[item.id] }}">
+                                <button type="submit" class="cd-button cd-button-small cd-button-amber">{{ item.publie ? 'Masquer' : 'Publier' }}</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5">Aucun cours enregistré.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="cd-admin-section">
+        <h2>Épreuves · conditions d’éligibilité CTF</h2>
+        <p class="cd-help">Seuls les agents ayant résolu toutes les épreuves actives et obtenu tous les certificats de cours peuvent créer une CTF.</p>
+        <div class="cd-admin-scroll">
+            <table class="cd-admin-table">
+                <thead><tr><th>Épreuve</th><th>Difficulté</th><th>Points</th><th>Mission</th><th>État</th><th>Action</th></tr></thead>
+                <tbody>
+                {% for challenge in challenges %}
+                    <tr>
+                        <td><strong>{{ challenge.titre }}</strong></td>
+                        <td>{{ challenge.difficulte }}</td>
+                        <td>{{ challenge.points }}</td>
+                        <td>{{ challenge.ctf ? challenge.ctf.titre : 'Labyrinthe' }}</td>
+                        <td><span class="cd-admin-badge {{ challenge.actif ? 'is-on' : 'is-off' }}">{{ challenge.actif ? 'Active' : 'Désactivée' }}</span></td>
+                        <td>
+                            <form method="post" action="{{ path('app_admin_challenge_activate', {challenge: challenge.id}) }}" class="cd-admin-inline">
+                                <input type="hidden" name="_token" value="{{ csrfChallenges[challenge.id] }}">
+                                <button type="submit" class="cd-button cd-button-small cd-button-amber">{{ challenge.actif ? 'Désactiver' : 'Activer' }}</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6">Aucune épreuve enregistrée.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="cd-admin-section">
+        <h2>Certificats délivrés</h2>
+        <div class="cd-admin-scroll">
+            <table class="cd-admin-table">
+                <thead><tr><th>Identifiant</th><th>Bénéficiaire</th><th>Titre</th><th>Type</th><th>Date</th><th>Aperçu</th></tr></thead>
+                <tbody>
+                {% for certificat in certificats %}
+                    <tr>
+                        <td><code>{{ certificat.code }}</code></td>
+                        <td>{{ certificat.nomAffiche }}</td>
+                        <td>{{ certificat.titre }}</td>
+                        <td>{{ certificat.type.value }}</td>
+                        <td>{{ certificat.delivreLe|date('d/m/Y H:i') }}</td>
+                        <td><a class="cd-button cd-button-small" href="{{ path('app_certificat_show', {code: certificat.code}) }}">Ouvrir</a></td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="6">Aucun certificat délivré.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div>
+{% endblock %}

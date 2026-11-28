@@ -1,0 +1,99 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mon profil — CyberDojo{% endblock %}
+
+{% block body %}
+    <turbo-frame id="cd-frame-profil">
+    <div class="cd-window">
+        <div class="cd-window-bar">
+            <span class="cd-dot"></span><span class="cd-dot"></span><span class="cd-dot"></span>
+            <span class="cd-window-title">Mon profil</span>
+        </div>
+        <div class="cd-window-body">
+            <h1 class="cd-heading">{{ profil.pseudo }}</h1>
+            <p class="cd-subheading">{{ profil.email }} · agent depuis le {{ profil.createdAt|date('d/m/Y') }}{% if profil.badge %} · badge {{ profil.badge }}{% endif %}</p>
+            <div style="display:flex; flex-wrap:wrap; gap:.5rem;">
+                <a class="cd-button cd-button-small" href="{{ path('app_certificats_index') }}" data-turbo-frame="_top">Mes certificats</a>
+                <a class="cd-button cd-button-small" href="{{ path('app_classement') }}" data-turbo-frame="_top">Classement CTF</a>
+            </div>
+        </div>
+    </div>
+
+    <h2 class="cd-section-title">Statistiques réelles</h2>
+    <div class="cd-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));">
+        <article class="cd-card">
+            <div class="cd-card-icon">★</div>
+            <h3 class="cd-card-title">{{ profil.points }}</h3>
+            <p class="cd-card-meta">Points CyberDojo</p>
+        </article>
+        <article class="cd-card">
+            <div class="cd-card-icon">🏅</div>
+            <h3 class="cd-card-title">{{ certificats|length }}</h3>
+            <p class="cd-card-meta">Certificats obtenus</p>
+        </article>
+        <article class="cd-card">
+            <div class="cd-card-icon">📘</div>
+            <h3 class="cd-card-title">{{ coursCertifies }} / {{ coursPublies }}</h3>
+            <p class="cd-card-meta">Cours certifiés</p>
+        </article>
+        <article class="cd-card">
+            <div class="cd-card-icon">🎯</div>
+            <h3 class="cd-card-title">{{ challengesResolus }} / {{ challengesActifs }}</h3>
+            <p class="cd-card-meta">Challenges résolus</p>
+        </article>
+        <article class="cd-card">
+            <div class="cd-card-icon">💻</div>
+            <h3 class="cd-card-title">{{ participationsTerminees }} / {{ participations|length }}</h3>
+            <p class="cd-card-meta">CTF terminées / participations</p>
+        </article>
+    </div>
+
+    <div class="cd-window" style="margin-top:1rem;">
+        <div class="cd-window-body">
+            <p class="cd-card-meta">Progression du parcours</p>
+            <div class="cd-progress" aria-label="Progression">
+                <div class="cd-progress-bar" style="width: {{ progression.pourcentage }}%"></div>
+            </div>
+            <p class="cd-help">{{ progression.terminees }} / {{ progression.total }} étapes validées ({{ progression.pourcentage }}%)</p>
+            {% if raisons %}
+                <div class="cd-section-title">Objectifs restants</div>
+                <ul class="cd-list">
+                    {% for raison in raisons %}
+                        <li class="cd-list-item"><span class="cd-index">{{ loop.index }}</span><span class="cd-list-main">{{ raison }}</span></li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="cd-status-ok">✓ Parcours complet : vous pouvez créer une CTF.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <h2 class="cd-section-title">Certificats</h2>
+    <ul class="cd-list">
+        {% for certificat in certificats %}
+            <li class="cd-list-item">
+                <span class="cd-index">🏅</span>
+                <span class="cd-list-main">{{ certificat.titre }} — {{ certificat.code }}</span>
+                <a class="cd-button cd-button-small" href="{{ path('app_certificat_me_show', {code: certificat.code}) }}" data-turbo-frame="_top">Voir</a>
+            </li>
+        {% else %}
+            <li class="cd-list-item">Aucun certificat pour le moment.</li>
+        {% endfor %}
+    </ul>
+
+    <h2 class="cd-section-title">Participations CTF</h2>
+    <ul class="cd-list">
+        {% for participation in participations %}
+            <li class="cd-list-item">
+                <span class="cd-index">{{ loop.index }}</span>
+                <span class="cd-list-main">
+                    {{ participation.ctf ? participation.ctf.titre : 'Mission archivée' }} —
+                    {{ participation.statut.libelle() }} · {{ participation.score }} pts · {{ participation.nomParticipant }}
+                </span>
+            </li>
+        {% else %}
+            <li class="cd-list-item">Aucune participation enregistrée.</li>
+        {% endfor %}
+    </ul>
+    </turbo-frame>
+{% endblock %}

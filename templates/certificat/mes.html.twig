@@ -1,0 +1,79 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes certificats — CyberDojo{% endblock %}
+
+{% block body %}
+    <turbo-frame id="cd-frame-certificats">
+    <div class="cd-window">
+        <div class="cd-window-bar">
+            <span class="cd-dot"></span><span class="cd-dot"></span><span class="cd-dot"></span>
+            <span class="cd-window-title">certificats --mes-diplomes</span>
+        </div>
+        <div class="cd-window-body">
+            <p class="cd-terminal-line"><span class="cd-prompt">$</span> ls ~/certificats</p>
+            <h1 class="cd-heading">Mes certificats</h1>
+            <p class="cd-subheading">Vos certificats personnels et ceux des équipes dont vous êtes membre. Sélectionnez plusieurs certificats pour les télécharger en archive ZIP.</p>
+            <div style="display:flex; flex-wrap:wrap; gap:.5rem;">
+                <a class="cd-button cd-button-small" href="{{ path('app_profile') }}" data-turbo-frame="_top">Mon profil</a>
+                <a class="cd-button cd-button-small" href="{{ path('app_classement') }}" data-turbo-frame="_top">Classement CTF</a>
+            </div>
+        </div>
+    </div>
+
+    <form method="post" action="{{ path('app_certificats_download') }}" id="certificats-form" data-turbo-frame="_top" style="margin-top:1rem;">
+        <div class="cd-window">
+            <div class="cd-window-body">
+                <label style="display:inline-flex; align-items:center; gap:.5rem; cursor:pointer;">
+                    <input type="checkbox" id="cd-select-all"> <strong>Tout sélectionner / tout désélectionner</strong>
+                </label>
+                <span class="cd-card-meta" style="margin-left:1rem;">{{ certificats|length }} certificat(s) disponible(s)</span>
+            </div>
+        </div>
+
+        <div class="cd-grid" style="margin-top:1rem;">
+            {% for certificat in certificats %}
+                <article class="cd-card">
+                    <div class="cd-card-icon">🏅</div>
+                    <h2 class="cd-card-title">{{ certificat.titre }}</h2>
+                    <p class="cd-card-meta">{{ certificat.type.libelle() }} · {{ certificat.equipe ? 'Équipe ' ~ certificat.equipe.nom : 'Individuel' }}</p>
+                    <p class="cd-card-desc">{{ certificat.nomAffiche }} · délivré le {{ certificat.delivreLe|date('d/m/Y') }}</p>
+                    <p class="cd-terminal-line"><span class="cd-prompt">ID</span> {{ certificat.code }}</p>
+                    <div class="cd-card-footer">
+                        <label style="display:inline-flex; align-items:center; gap:.35rem; cursor:pointer;">
+                            <input class="cd-cert-check" type="checkbox" name="codes[]" value="{{ certificat.code }}"> Sélectionner
+                        </label>
+                        <a class="cd-button cd-button-small" href="{{ path('app_certificat_me_show', {code: certificat.code}) }}" data-turbo-frame="_top">Voir</a>
+                        <a class="cd-button cd-button-small" href="{{ path('app_certificat_me_pdf', {code: certificat.code}) }}" data-turbo-frame="_top">PDF</a>
+                    </div>
+                </article>
+            {% else %}
+                <div class="cd-window">
+                    <div class="cd-window-body">
+                        <p class="cd-lock-note">Aucun certificat disponible. Validez vos modules de cours pour obtenir votre premier certificat.</p>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div style="margin-top:1rem;">
+            <button class="cd-button" type="submit" {{ certificats is empty ? 'disabled' : '' }}>⬇ Télécharger la sélection</button>
+        </div>
+    </form>
+
+    <script>
+        (function () {
+            var all = document.getElementById('cd-select-all');
+            var boxes = Array.prototype.slice.call(document.querySelectorAll('.cd-cert-check'));
+            if (!all) { return; }
+            all.addEventListener('change', function () {
+                boxes.forEach(function (box) { box.checked = all.checked; });
+            });
+            boxes.forEach(function (box) {
+                box.addEventListener('change', function () {
+                    all.checked = boxes.length > 0 && boxes.every(function (item) { return item.checked; });
+                });
+            });
+        })();
+    </script>
+    </turbo-frame>
+{% endblock %}

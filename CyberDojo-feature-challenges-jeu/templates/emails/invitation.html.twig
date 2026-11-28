@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Invitation CTF CyberDojo</title>
+</head>
+<body style="margin:0; padding:24px 12px; background:#061019; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif; color:#e8f1ff;">
+    <div style="display:none; max-height:0; overflow:hidden; opacity:0;">Invitation à la CTF {{ ctf.titre }} — CyberDojo Academy</div>
+    <table role="presentation" style="max-width:620px; width:100%; margin:auto; background:linear-gradient(160deg,#0d1b2f,#08111f); border:1px solid #1e3a5f; border-radius:14px; overflow:hidden;">
+        <tr>
+            <td style="padding:22px 26px; border-bottom:1px solid #1e3a5f;">
+                <span style="display:inline-block; width:32px; height:32px; line-height:32px; text-align:center; border-radius:9px; background:#123257; color:#7dd3fc; font-size:18px;">🛡️</span>
+                <strong style="margin-left:10px; color:#ffffff; font-size:17px; letter-spacing:.04em;">CyberDojo</strong>
+                <span style="margin-left:8px; color:#8fa8c4; font-size:12px;">Academy</span>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:28px 26px 12px;">
+                <p style="margin:0 0 16px; color:#8fa8c4; font-size:12px; text-transform:uppercase; letter-spacing:.16em;">Invitation personnelle</p>
+                <p style="margin:0 0 14px; font-size:17px; font-weight:600; color:#ffffff;">Bonjour,</p>
+                <p style="margin:0 0 14px; line-height:1.6;">
+                    <strong>{{ expediteur.pseudo }}</strong> vous invite à rejoindre l’équipe
+                    <strong>{{ equipe.nom }}</strong> pour la CTF <strong>{{ ctf.titre }}</strong>.
+                </p>
+                <p style="margin:0 0 24px; color:#b9c9dd; line-height:1.6; font-size:14px;">
+                    Cette invitation est strictement limitée à cette mission. Elle n’ouvre aucun accès aux autres CTF du Dojo.
+                </p>
+                <p style="text-align:center; margin:0 0 26px;">
+                    <a href="{{ acceptUrl }}" style="display:inline-block; padding:14px 26px; background:#2563eb; border-radius:10px; color:#ffffff; text-decoration:none; font-weight:600; font-size:15px;">
+                        Voir l’invitation
+                    </a>
+                </p>
+                <p style="margin:0 0 10px; color:#b9c9dd; line-height:1.6; font-size:14px;">
+                    Date limite : <strong>{{ invitation.expireLe|date('d/m/Y H:i') }}</strong> (délai de {{ expirationDelai }}).
+                </p>
+                <p style="margin:0; color:#8fa8c4; line-height:1.6; font-size:13px;">
+                    Pour accéder aux autres formations et certificats, vous pouvez
+                    <a href="{{ registerUrl }}" style="color:#7dd3fc; text-decoration:underline;">créer un compte CyberDojo</a>.
+                </p>
+            </td>
+        </tr>
+        <tr>
+            <td style="padding:16px 26px; border-top:1px solid #1e3a5f; color:#8fa8c4; font-size:12px;">
+                Learn · Practice · Protect — CyberDojo Academy
+            </td>
+        </tr>
+    </table>
+</body>
+</html>

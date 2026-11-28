@@ -1,0 +1,44 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Learning Hub — CyberDojo{% endblock %}
+
+{% block body %}
+    <turbo-frame id="cd-frame-cours">
+    <div class="cd-window">
+        <div class="cd-window-bar">
+            <span class="cd-dot"></span><span class="cd-dot"></span><span class="cd-dot"></span>
+            <span class="cd-window-title">learning_hub --courses</span>
+        </div>
+        <div class="cd-window-body">
+            <p class="cd-terminal-line"><span class="cd-prompt">$</span> ls /academy/courses</p>
+            <h1 class="cd-heading">Mes cours</h1>
+            <p class="cd-subheading">Terminez chaque cours pour obtenir votre certificat et débloquer la construction de CTF.</p>
+        </div>
+    </div>
+
+    <div class="cd-grid" style="margin-top:1rem;">
+        {% for cours in cours %}
+            <article class="cd-card">
+                <div class="cd-card-icon">📘</div>
+                <h2 class="cd-card-title">{{ cours.titre }}</h2>
+                <p class="cd-card-meta">{{ cours.niveau|capitalize }} · {{ cours.modules|length }} modules</p>
+                <p class="cd-card-desc">{{ cours.description|slice(0, 130) }}{{ cours.description|length > 130 ? '…' : '' }}</p>
+                <div class="cd-card-footer">
+                    <a class="cd-button cd-button-small" href="{{ path('app_cours_show', {slug: cours.slug}) }}" data-turbo-frame="_top">Ouvrir</a>
+                    {% if user %}
+                        {% set dejaCertifie = false %}
+                        {% for certificat in certificats %}
+                            {% if certificat.cours and certificat.cours.id == cours.id %}{% set dejaCertifie = true %}{% endif %}
+                        {% endfor %}
+                        <span class="cd-badge {{ dejaCertifie ? 'cd-badge-cyan' : 'cd-badge-amber' }}">
+                            {{ dejaCertifie ? 'Certifié' : 'À valider' }}
+                        </span>
+                    {% endif %}
+                </div>
+            </article>
+        {% else %}
+            <p>Aucun cours publié.</p>
+        {% endfor %}
+    </div>
+    </turbo-frame>
+{% endblock %}

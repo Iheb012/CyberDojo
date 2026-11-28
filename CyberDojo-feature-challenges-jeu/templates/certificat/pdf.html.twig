@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Certificat {{ certificat.code }} — CyberDojo</title>
+    {% include 'certificat/_certificat_style.html.twig' %}
+</head>
+<body class="cd-cert-page">
+    {% include 'certificat/_certificat_corps.html.twig' with {'certificat': certificat} %}
+</body>
+</html>

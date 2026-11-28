@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../vendor/symfony/dependency-injection/Loader/schema/services.schema.json
+
+# This file is the entry point to configure your own services.
+# Files in the packages/ subdirectory configure your dependencies.
+# See also https://symfony.com/doc/current/service_container/import.html
+
+# Put parameters here that don't need to change on each machine where the app is deployed
+# https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
+parameters:
+    cyberdojo.emailjs_reply_to: 'dojo@cyberdojo.com'
+    cyberdojo.public_url: ''
+
+services:
+    # default configuration for services in *this* file
+    _defaults:
+        autowire: true      # Automatically injects dependencies in your services.
+        autoconfigure: true # Automatically registers your services as commands, event subscribers, etc.
+        bind:
+            string $projectDir: '%kernel.project_dir%'
+            string $contactEmail: '%env(default::CYBERDOJO_CONTACT_EMAIL)%'
+            string $emailJsFrom: '%env(default::EMAILJS_FROM_EMAIL)%'
+            string $emailJsReplyTo: '%env(default:cyberdojo.emailjs_reply_to:EMAILJS_REPLY_TO)%'
+            string $publicUrl: '%env(default:cyberdojo.public_url:PUBLIC_APP_URL)%'
+
+    # makes classes in src/ available to be used as services
+    # this creates a service per class whose id is the fully-qualified class name
+    App\:
+        resource: '../src/'
+
+    # EmailJS : déclaré APRÈS App\ pour ne pas être remplacé par l'autoconfiguration
+    # (sinon les arguments nullable sont injectés à null et l'envoi échoue).
+    App\Service\EmailJsInvitationSender:
+        arguments:
+            $serviceId: '%env(default::EMAILJS_SERVICE_ID)%'
+            $templateId: '%env(default::EMAILJS_TEMPLATE_ID)%'
+            $publicKey: '%env(default::EMAILJS_PUBLIC_KEY)%'
+            $privateKey: '%env(default::EMAILJS_PRIVATE_KEY)%'
+
+    # Transport de courrier local : déclaré après App\ pour conserver le tag.
+    App\Mailer\StorageTransportFactory:
+        tags: ['mailer.transport_factory']
+
+    # AbstractFixture n'est pas autoconfiguré : on enregistre explicitement
+    # les jeux de données qui utilisent des références entre entités.
+    App\DataFixtures\ChallengeFixtures:
+        tags: ['doctrine.fixture.orm']
+
+    App\DataFixtures\CyberDojoFixtures:
+        tags: ['doctrine.fixture.orm']
+
+    # add more service definitions when explicit configuration is needed
+    # please note that last definitions always *replace* previous ones

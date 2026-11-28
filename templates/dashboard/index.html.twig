@@ -1,0 +1,82 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Terminal — CyberDojo{% endblock %}
+
+{% block body %}
+    <div class="cd-window">
+        <div class="cd-window-bar">
+            <span class="cd-dot"></span><span class="cd-dot"></span><span class="cd-dot"></span>
+            <span class="cd-window-title">cybersecurity-terminal — session active</span>
+        </div>
+        <div class="cd-window-body">
+            <p class="cd-terminal-line"><span class="cd-prompt">trainee@cyberdojo:~$</span> whoami</p>
+            <h1 class="cd-heading">Welcome, {{ user ? user.pseudo : 'Trainee_01' }}!</h1>
+            <p class="cd-subheading">Access your training resources and start a new mission.</p>
+
+            {% if user %}
+                <p class="cd-terminal-line"><span class="cd-prompt">$</span> ./check-eligibility --ctf-builder</p>
+                <div class="cd-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+                    <div>
+                        <p class="cd-card-meta">Progression globale</p>
+                        <div class="cd-progress" aria-label="Progression">
+                            <div class="cd-progress-bar" style="width: {{ progression.pourcentage }}%"></div>
+                        </div>
+                        <p class="cd-help">{{ progression.terminees }} / {{ progression.total }} étapes validées ({{ progression.pourcentage }}%)</p>
+                    </div>
+                    <div>
+                        <p class="cd-card-meta">Statut constructeur CTF</p>
+                        {% if peutCreer %}
+                            <p class="cd-status-ok">✓ Éligible — vous pouvez créer une CTF.</p>
+                            <a class="cd-button cd-button-small" href="{{ path('app_ctf_new') }}">Nouvelle mission</a>
+                        {% else %}
+                            <p class="cd-status-wait">⌁ Verrouillé — terminez tous les cours et challenges.</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if raisons %}
+                    <div class="cd-section-title">Objectifs restants</div>
+                    <ul class="cd-list">
+                        {% for raison in raisons %}
+                            <li class="cd-list-item"><span class="cd-index">{{ loop.index }}</span><span class="cd-list-main">{{ raison }}</span></li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            {% else %}
+                <p class="cd-terminal-line"><span class="cd-prompt">$</span> ./help</p>
+                <p>Connectez-vous pour suivre votre progression, obtenir vos certificats et débloquer la construction de CTF.</p>
+                <p><a class="cd-button" href="{{ path('app_login') }}">Se connecter</a> <a class="cd-button cd-button-cyan" href="{{ path('app_register') }}">Créer un compte</a></p>
+            {% endif %}
+        </div>
+    </div>
+
+    <h2 class="cd-section-title">Missions disponibles</h2>
+    <div class="cd-grid">
+        {% for ctf in ctfs %}
+            <article class="cd-card">
+                <div class="cd-card-icon">{{ ctf.icone }}</div>
+                <h3 class="cd-card-title">{{ ctf.titre }}</h3>
+                <p class="cd-card-meta">{{ ctf.difficulte }} · {{ ctf.estEquipe() ? 'Équipe (2+)' : 'Solo' }} · {{ ctf.totalPoints }} pts</p>
+                <div class="cd-card-footer">
+                    <a class="cd-button cd-button-small" href="{{ path('app_ctf_show', {slug: ctf.slug}) }}">Ouvrir</a>
+                    <span class="cd-badge">{{ ctf.estEquipe() ? 'Group' : 'Solo' }}</span>
+                </div>
+            </article>
+        {% else %}
+            <p>Aucune mission publiée pour le moment.</p>
+        {% endfor %}
+    </div>
+
+    {% if user and certificats %}
+        <h2 id="certificats" class="cd-section-title">Derniers certificats</h2>
+        <ul class="cd-list">
+            {% for certificat in certificats %}
+                <li class="cd-list-item">
+                    <span class="cd-index">🏅</span>
+                    <span class="cd-list-main">{{ certificat.titre }} — {{ certificat.nomAffiche }}</span>
+                    <a class="cd-button cd-button-small" href="{{ path('app_certificat_pdf', {code: certificat.code}) }}">PDF</a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}

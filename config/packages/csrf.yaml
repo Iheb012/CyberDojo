@@ -1,0 +1,7 @@
+# Protection CSRF classique (jeton stocké en session) : fonctionne dans tous les
+# navigateurs et clients HTTP, sans en-tête Sec-Fetch-Site / double-submit.
+framework:
+    csrf_protection: ~
+    form:
+        csrf_protection:
+            token_id: submit

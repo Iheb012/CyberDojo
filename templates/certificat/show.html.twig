@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Certificat {{ certificat.code }} — CyberDojo{% endblock %}
+
+{% block body %}
+    <div style="text-align:center; margin-bottom:1rem;">
+        <p class="cd-terminal-line"><span class="cd-prompt">$</span> verify --certificate={{ certificat.code }}</p>
+        <a class="cd-button" href="{{ path('app_certificat_pdf', {code: certificat.code}) }}">⬇ Télécharger le PDF</a>
+        <a class="cd-button cd-button-cyan" href="{{ path('app_certificats_index') }}">Mes certificats</a>
+    </div>
+
+    <div class="certificate-sheet">
+        <div class="certificate-seal">CD</div>
+        <div class="certificate-kicker">CyberDojo Academy</div>
+        <div class="certificate-title">Certificate of Completion</div>
+        <p>Certifie que</p>
+        <div class="certificate-name">{{ certificat.nomAffiche }}</div>
+        <p class="certificate-body">
+            a successfully completed <strong>{{ certificat.titre }}</strong>
+            and demonstrated the required cybersecurity skills.
+        </p>
+        <div class="certificate-signatures">
+            <div><strong>CyberDojo</strong><br><span style="font-size:.8rem;">Security Academy</span></div>
+            <div><strong>Instructor</strong><br><span style="font-size:.8rem;">Dojo Command</span></div>
+        </div>
+        <div class="certificate-code">
+            {{ certificat.code }} · délivré le {{ certificat.delivreLe|date('d/m/Y') }}
+        </div>
+    </div>
+{% endblock %}

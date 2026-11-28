@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Invitation CTF — CyberDojo{% endblock %}
+
+{% block body %}
+    <div class="cd-window" style="max-width:760px; margin:0 auto;">
+        <div class="cd-window-bar">
+            <span class="cd-dot"></span><span class="cd-dot"></span><span class="cd-dot"></span>
+            <span class="cd-window-title">invitation --accept</span>
+        </div>
+        <div class="cd-window-body">
+            <p class="cd-terminal-line"><span class="cd-prompt">$</span> open /invitations/{{ invitation.token[:12] }}…</p>
+            <div style="display:flex; gap:1rem; align-items:center;">
+                <div style="font-size:2.8rem;" aria-hidden="true">{{ ctf.icone }}</div>
+                <div>
+                    <h1 class="cd-heading">Invitation à la CTF « {{ ctf.titre }} »</h1>
+                    <p class="cd-subheading">Équipe {{ equipe.nom }} · envoyée par {{ invitation.invitedBy ? invitation.invitedBy.pseudo : 'un capitaine' }}</p>
+                </div>
+            </div>
+
+            <p>Cette invitation a été envoyée à <strong>{{ invitation.email }}</strong>. Aucune saisie d’adresse n’est nécessaire : confirmez simplement votre participation.</p>
+            <p class="cd-help">Expire le {{ invitation.expireLe|date('d/m/Y H:i') }} · valable uniquement pour cette CTF.</p>
+
+            <form method="post" action="{{ path('app_invitation_accept', {token: invitation.token}) }}" class="cd-form">
+                <input type="hidden" name="_token" value="{{ csrfAccept }}">
+                <button type="submit" class="cd-button">Accepter et rejoindre le CTF</button>
+            </form>
+
+            {% if not app.user %}
+                <p class="cd-help">
+                    Pas encore membre ?
+                    <a href="{{ path('app_register', {email: invitation.email}) }}">Créer un compte CyberDojo</a>
+                    avec l’adresse invitée pour participer aux autres formations et obtenir des certificats.
+                </p>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

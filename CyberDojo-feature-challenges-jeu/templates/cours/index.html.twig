@@ -1,0 +1,39 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes cours certifiés — CyberDojo{% endblock %}
+
+{% block body %}
+    <turbo-frame id="cd-frame-cours">
+    <div class="cd-window">
+        <div class="cd-window-bar">
+            <span class="cd-dot"></span><span class="cd-dot"></span><span class="cd-dot"></span>
+            <span class="cd-window-title">Mes cours</span>
+        </div>
+        <div class="cd-window-body">
+            <h1 class="cd-heading">Mes cours certifiés</h1>
+            <p class="cd-subheading">Uniquement les cours terminés et certifiés : le nom du cours et ses modules. Aucune reprise de cours n’est proposée ici.</p>
+        </div>
+    </div>
+
+    <div class="cd-grid" style="margin-top:1rem;">
+        {% for item in cours %}
+            <article class="cd-card cd-card-certifie">
+                <h2 class="cd-card-title">{{ item.cours.titre }}</h2>
+                <h3 class="cd-card-meta">Modules</h3>
+                <ul class="cd-list cd-list-compact">
+                    {% for module in item.modules %}
+                        <li class="cd-list-item">
+                            <span class="cd-index">{{ loop.index }}</span>
+                            <span class="cd-list-main">{{ module.titre }}</span>
+                        </li>
+                    {% else %}
+                        <li class="cd-list-item">Aucun module.</li>
+                    {% endfor %}
+                </ul>
+            </article>
+        {% else %}
+            <p class="cd-help">Aucun cours certifié pour le moment.</p>
+        {% endfor %}
+    </div>
+    </turbo-frame>
+{% endblock %}

@@ -1,0 +1,35 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Connexion — CyberDojo{% endblock %}
+
+{% block body %}
+    <div class="cd-window" style="max-width:520px; margin:2rem auto;">
+        <div class="cd-window-bar">
+            <span class="cd-dot"></span><span class="cd-dot"></span><span class="cd-dot"></span>
+            <span class="cd-window-title">Connexion</span>
+        </div>
+        <div class="cd-window-body">
+            <h1 class="cd-heading">Connexion</h1>
+
+            {% if error %}
+                <div class="cd-alert cd-alert-error">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
+            {% endif %}
+
+            <form method="post" action="{{ path('app_login') }}" class="cd-form">
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+                <div class="cd-form-row">
+                    <label class="cd-label" for="inputEmail">E-mail</label>
+                    <input class="cd-input" type="email" id="inputEmail" name="_username" value="{{ lastUsername }}" required autofocus>
+                </div>
+                <div class="cd-form-row">
+                    <label class="cd-label" for="inputPassword">Mot de passe</label>
+                    <input class="cd-input" type="password" id="inputPassword" name="_password" required>
+                </div>
+                <label class="cd-help"><input type="checkbox" name="_remember_me" checked> Rester connecté</label>
+                <button class="cd-button" type="submit">Se connecter</button>
+            </form>
+
+            <p class="cd-help">Pas encore membre ? <a href="{{ path('app_register') }}">Créer un compte</a></p>
+        </div>
+    </div>
+{% endblock %}

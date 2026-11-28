@@ -1,0 +1,45 @@
+<div class="cd-cert-sheet">
+    <div class="cd-cert-frame"></div>
+    <span class="cd-cert-corner cd-cert-corner-tl"></span>
+    <span class="cd-cert-corner cd-cert-corner-tr"></span>
+    <span class="cd-cert-corner cd-cert-corner-bl"></span>
+    <span class="cd-cert-corner cd-cert-corner-br"></span>
+
+    <div class="cd-cert-content">
+        <div class="cd-cert-brand">
+            <span class="cd-cert-brand-mark">CD</span>
+            <span class="cd-cert-brand-name">CYBERDOJO<small>SECURITY ACADEMY</small></span>
+        </div>
+        <div class="cd-cert-rule"></div>
+        <div class="cd-cert-kicker">CYBERDOJO ACADEMY · CERTIFICATION OFFICIELLE</div>
+        <h1 class="cd-cert-title">CERTIFICAT DE RÉUSSITE</h1>
+        <p class="cd-cert-intro">Le présent certificat atteste que</p>
+        <div class="cd-cert-name">{{ certificat.nomAffiche }}</div>
+        <p class="cd-cert-copy">
+            {% if certificat.type.value == 'ctf' %}
+                a mené à terme avec succès la mission CTF <strong>{{ certificat.titre }}</strong>
+            {% else %}
+                a validé avec succès le cours <strong>{{ certificat.titre }}</strong>
+            {% endif %}
+            et a démontré les compétences requises au sein du CyberDojo Security Terminal.
+        </p>
+    </div>
+
+    <div class="cd-cert-signatures">
+        <div class="cd-cert-signature">
+            <div class="cd-cert-signature-line"></div>
+            <strong>Commandement du CyberDojo</strong>
+            Autorité de certification
+        </div>
+        <div class="cd-cert-signature">
+            <div class="cd-cert-signature-line"></div>
+            <strong>CyberDojo Academy</strong>
+            Security Education · Dojo Command
+        </div>
+    </div>
+
+    <div class="cd-cert-meta">
+        <span>Délivré le {{ certificat.delivreLe|date('d/m/Y') }}</span>
+        <span class="cd-cert-id">Identifiant unique : {{ certificat.code }}</span>
+    </div>
+</div>

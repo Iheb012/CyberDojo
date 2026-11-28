@@ -1,0 +1,127 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes équipes — CyberDojo{% endblock %}
+
+{% block body %}
+<turbo-frame id="cd-frame-equipes">
+    <section class="cd-page-head">
+        <div>
+            <p class="cd-eyebrow">CyberDojo Academy · Espace équipe</p>
+            <h1 class="cd-heading">Mes équipes</h1>
+            <p class="cd-subheading">Retrouvez vos coéquipiers, la mission associée et le résultat de chaque CTF.</p>
+        </div>
+        <span class="cd-page-stat" aria-label="Nombre d’équipes">{{ equipes|length }} équipe{{ equipes|length > 1 ? 's' : '' }}</span>
+    </section>
+
+    <div class="cd-grid cd-team-stats" aria-label="Résumé des équipes">
+        <article class="cd-card">
+            <p class="cd-card-meta">CTF gagnées</p>
+            <h2 class="cd-card-title">{{ gagnees }}</h2>
+        </article>
+        <article class="cd-card">
+            <p class="cd-card-meta">CTF en cours</p>
+            <h2 class="cd-card-title">{{ enCours }}</h2>
+        </article>
+        <article class="cd-card">
+            <p class="cd-card-meta">CTF pas gagnées</p>
+            <h2 class="cd-card-title">{{ pasGagnees }}</h2>
+        </article>
+    </div>
+
+    {% if equipes %}
+        <div class="cd-team-list">
+            {% for item in equipes %}
+                <article class="cd-window cd-team-card">
+                    <div class="cd-window-bar">
+                        {{ cd_icon('team') }}
+                        <span class="cd-window-title">{{ item.equipe.nom }}</span>
+                        <span class="cd-window-led" aria-hidden="true"></span>
+                    </div>
+                    <div class="cd-window-body">
+                        <div class="cd-team-card-head">
+                            <div>
+                                <p class="cd-eyebrow">{{ item.ctf ? item.ctf.titre : 'Mission archivée' }}</p>
+                                <h2 class="cd-card-title" style="margin-top:0;">
+                                    {{ item.equipe.nom }}
+                                    {% if item.estCapitaine %}<span class="cd-badge cd-badge-cyan">Vous êtes capitaine</span>{% else %}<span class="cd-badge">Membre</span>{% endif %}
+                                </h2>
+                                <p class="cd-card-meta">
+                                    Capitaine : <strong>{{ item.capitaine ? item.capitaine.pseudo : 'Non renseigné' }}</strong>
+                                    · {{ item.membres|length }} membre{{ item.membres|length > 1 ? 's' : '' }}
+                                    {% if item.participation %} · {{ item.participation.score }} points{% endif %}
+                                </p>
+                            </div>
+                            <span class="cd-badge {{ item.statutClasse }}">{{ item.statutLibelle }}</span>
+                        </div>
+
+                        <div class="cd-team-grid">
+                            <div>
+                                <h3 class="cd-section-title">Membres de l’équipe</h3>
+                                <ul class="cd-list cd-list-compact">
+                                    {% for membre in item.membres %}
+                                        <li class="cd-list-item">
+                                            <span class="cd-index" aria-hidden="true">{{ cd_icon(membre.estCapitaine ? 'shield' : 'user') }}</span>
+                                            <span class="cd-list-main">
+                                                <strong>{{ membre.user.pseudo }}</strong>
+                                                {% if membre.estCapitaine %}<span class="cd-badge cd-badge-cyan">Capitaine</span>{% endif %}
+                                            </span>
+                                        </li>
+                                    {% else %}
+                                        <li class="cd-list-item">Aucun membre enregistré.</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+
+                            <div>
+                                <h3 class="cd-section-title">Espace {{ item.estCapitaine ? 'capitaine' : 'membre' }}</h3>
+                                {% if item.estCapitaine %}
+                                    <p class="cd-help">Vous gérez les invitations de cette équipe. Vous ne pouvez pas accepter une invitation que vous avez envoyée.</p>
+                                    {% if item.ctf %}
+                                        <p><a class="cd-button cd-button-small" href="{{ path('app_ctf_show', {slug: item.ctf.slug}) }}" data-turbo-frame="_top">Ouvrir la mission</a></p>
+                                    {% endif %}
+                                    {% if item.invitations %}
+                                        <h4 class="cd-card-meta">Invitations envoyées</h4>
+                                        {% for entree in item.invitations %}
+                                            <div class="cd-team-row cd-invitation-row">
+                                                <div class="cd-list-main">
+                                                    <strong>{{ entree.invitation.email }}</strong> — {{ entree.invitation.statut.libelle }}
+                                                    {% if entree.invitation.statut.value == 'en_attente' %}
+                                                        <div class="cd-form-inline cd-team-actions">
+                                                            <form method="post" action="{{ path('app_ctf_resend', {slug: item.ctf.slug, id: entree.invitation.id}) }}" class="cd-form-inline">
+                                                                <input type="hidden" name="_token" value="{{ entree.renvoyer }}">
+                                                                <button type="submit" class="cd-button cd-button-small">Renvoyer</button>
+                                                            </form>
+                                                            <form method="post" action="{{ path('app_ctf_revoke', {slug: item.ctf.slug, id: entree.invitation.id}) }}" class="cd-form-inline">
+                                                                <input type="hidden" name="_token" value="{{ entree.revoquer }}">
+                                                                <button type="submit" class="cd-button cd-button-small cd-button-danger">Révoquer</button>
+                                                            </form>
+                                                        </div>
+                                                    {% endif %}
+                                                </div>
+                                            </div>
+                                        {% endfor %}
+                                    {% else %}
+                                        <p class="cd-help">Aucune invitation envoyée.</p>
+                                    {% endif %}
+                                {% else %}
+                                    <p class="cd-help">Votre accès est limité à la lecture de l’équipe et du statut de la mission. L’envoi d’invitations est réservé au capitaine.</p>
+                                    {% if item.ctf %}
+                                        <p><a class="cd-button cd-button-small" href="{{ path('app_ctf_show', {slug: item.ctf.slug}) }}" data-turbo-frame="_top">Voir la mission</a></p>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="cd-empty-state">
+            <span aria-hidden="true">{{ cd_icon('team') }}</span>
+            <h2>Aucune équipe pour le moment</h2>
+            <p>Créez une équipe depuis une mission CTF pour voir apparaître vos coéquipiers ici.</p>
+            <a class="cd-button cd-button-small" href="{{ path('app_ctf_index') }}" data-turbo-frame="_top">Voir les missions</a>
+        </div>
+    {% endif %}
+</turbo-frame>
+{% endblock %}

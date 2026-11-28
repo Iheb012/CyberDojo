@@ -1,0 +1,24 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Invitation indisponible — CyberDojo{% endblock %}
+
+{% block body %}
+    <div class="cd-window" style="max-width:760px; margin:0 auto;">
+        <div class="cd-window-bar">
+            <span class="cd-dot"></span><span class="cd-dot"></span><span class="cd-dot"></span>
+            <span class="cd-window-title">invitation --error</span>
+        </div>
+        <div class="cd-window-body">
+            <p class="cd-terminal-line"><span class="cd-prompt">$</span> verify --invitation</p>
+            <h1 class="cd-heading">Invitation indisponible</h1>
+            <div class="cd-alert cd-alert-error">{{ message }}</div>
+            {% if ctf %}
+                <p class="cd-help">Mission concernée : {{ ctf.titre }}. Pour un nouveau lien, contactez le capitaine de l’équipe.</p>
+            {% endif %}
+            <p>
+                <a class="cd-button" href="{{ path('app_ctf_index') }}">Voir les missions</a>
+                <a class="cd-button cd-button-cyan" href="{{ path('app_login') }}">Se connecter</a>
+            </p>
+        </div>
+    </div>
+{% endblock %}

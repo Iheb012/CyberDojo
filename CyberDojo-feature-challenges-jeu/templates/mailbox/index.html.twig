@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Messages envoyés — CyberDojo{% endblock %}
+
+{% block body %}
+    <section class="cd-page-head">
+        <div>
+            <p class="cd-eyebrow">CyberDojo Academy</p>
+            <h1 class="cd-heading">Messages envoyés</h1>
+            <p class="cd-subheading">Historique des invitations et des confirmations envoyées aux agents.</p>
+        </div>
+        <span class="cd-page-stat" aria-label="Nombre de messages">{{ messages|length }} message{{ messages|length > 1 ? 's' : '' }}</span>
+    </section>
+
+    {% if messages %}
+        <div class="cd-mail-list">
+            {% for message in messages %}
+                <article class="cd-list-item cd-mail-card">
+                    <span class="cd-mail-icon" aria-hidden="true">{{ cd_icon('mail') }}</span>
+                    <div class="cd-list-main">
+                        <div class="cd-mail-subject">{{ message.objet }}</div>
+                        <div class="cd-card-meta">
+                            À {{ message.destinataire }} · {{ message.date|date('d/m/Y H:i') }}
+                        </div>
+                        {% if message.apercu %}
+                            <p class="cd-mail-preview">{{ message.apercu }}</p>
+                        {% endif %}
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="cd-empty-state">
+            <span aria-hidden="true">✉</span>
+            <h2>Aucun message envoyé</h2>
+            <p>Les invitations envoyées apparaîtront ici.</p>
+            <a class="cd-button cd-button-small" href="{{ path('app_ctf_index') }}">Voir les missions</a>
+        </div>
+    {% endif %}
+{% endblock %}

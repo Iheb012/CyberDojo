@@ -1,0 +1,108 @@
+<style>
+    @page { size: A4 landscape; margin: 0; }
+    .cd-cert-page { margin: 0; padding: 0; background: #ffffff; }
+    .cd-cert-sheet {
+        position: relative;
+        box-sizing: border-box;
+        width: 277mm;
+        height: 190mm;
+        margin: 10mm auto;
+        overflow: hidden;
+        background: #fffdf6;
+        border: 1px solid #c8a33c;
+        box-shadow: 0 12px 38px rgba(0, 0, 0, 0.18);
+        color: #191509;
+        font-family: 'DejaVu Sans', Arial, sans-serif;
+    }
+    .cd-cert-frame {
+        position: absolute;
+        top: 6mm; left: 6mm; right: 6mm; bottom: 6mm;
+        border: 2px solid #a87d1b;
+    }
+    .cd-cert-corner { position: absolute; width: 13mm; height: 13mm; border: 0 solid #a87d1b; }
+    .cd-cert-corner-tl { top: 6mm; left: 6mm; border-left-width: 3px; border-top-width: 3px; }
+    .cd-cert-corner-tr { top: 6mm; right: 6mm; border-right-width: 3px; border-top-width: 3px; }
+    .cd-cert-corner-bl { bottom: 6mm; left: 6mm; border-left-width: 3px; border-bottom-width: 3px; }
+    .cd-cert-corner-br { bottom: 6mm; right: 6mm; border-right-width: 3px; border-bottom-width: 3px; }
+    .cd-cert-content {
+        position: absolute;
+        top: 16mm; left: 22mm; right: 22mm; bottom: 28mm;
+        text-align: center;
+    }
+    .cd-cert-brand { white-space: nowrap; }
+    .cd-cert-brand-mark {
+        display: inline-block;
+        width: 11mm; height: 11mm;
+        margin-right: 3mm;
+        border-radius: 50%;
+        background: #9d7617;
+        color: #ffffff;
+        font-size: 12pt;
+        font-weight: bold;
+        line-height: 11mm;
+        text-align: center;
+        vertical-align: middle;
+    }
+    .cd-cert-brand-name {
+        display: inline-block;
+        vertical-align: middle;
+        font-size: 15pt;
+        font-weight: bold;
+        letter-spacing: 3px;
+        color: #1d180b;
+    }
+    .cd-cert-brand-name small {
+        display: block;
+        font-size: 7pt;
+        font-weight: normal;
+        letter-spacing: 2px;
+        color: #7a5c12;
+    }
+    .cd-cert-rule { height: 1px; margin: 6mm 20mm 0; background: #c8a33c; }
+    .cd-cert-kicker { margin-top: 7mm; font-size: 8pt; letter-spacing: 4px; color: #7a5c12; }
+    .cd-cert-title {
+        margin: 4mm 0 5mm;
+        font-family: 'DejaVu Serif', Georgia, serif;
+        font-size: 27pt;
+        letter-spacing: 3px;
+        color: #1d180b;
+    }
+    .cd-cert-intro { margin: 0; font-size: 10pt; color: #4a4230; }
+    .cd-cert-name {
+        display: inline-block;
+        min-width: 120mm;
+        margin: 6mm 0 5mm;
+        padding: 0 8mm 3mm;
+        border-bottom: 1px solid #d9b857;
+        font-family: 'DejaVu Serif', Georgia, serif;
+        font-size: 25pt;
+        font-style: italic;
+        color: #6d4f08;
+    }
+    .cd-cert-copy { max-width: 200mm; margin: 0 auto; font-size: 10pt; line-height: 1.65; color: #3b3425; }
+    .cd-cert-copy strong { color: #241b07; }
+    .cd-cert-signatures {
+        position: absolute;
+        bottom: 13mm; left: 32mm; right: 32mm;
+    }
+    .cd-cert-signature {
+        display: inline-block;
+        width: 45%;
+        vertical-align: top;
+        text-align: center;
+        font-size: 8pt;
+        color: #5b5138;
+    }
+    .cd-cert-signature-line { border-top: 1px solid #8c6a16; padding-top: 3mm; margin-bottom: 2mm; }
+    .cd-cert-signature strong { display: block; font-size: 10pt; color: #241b07; }
+    .cd-cert-meta {
+        position: absolute;
+        bottom: 7mm; left: 20mm; right: 20mm;
+        font-size: 7pt;
+        letter-spacing: 1px;
+        color: #6d5316;
+    }
+    .cd-cert-id { float: right; }
+    .cd-cert-preview { overflow: auto; padding: 0.75rem; background: #0b0f0e; }
+    .cd-cert-preview .cd-cert-sheet { margin: 0 auto; }
+</style>

@@ -1,0 +1,29 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Certificat {{ certificat.code }} — CyberDojo{% endblock %}
+
+{% block stylesheets %}
+    {% include 'certificat/_certificat_style.html.twig' %}
+{% endblock %}
+
+{% block body %}
+    <div class="cd-window">
+        <div class="cd-window-bar">
+            <span class="cd-dot"></span><span class="cd-dot"></span><span class="cd-dot"></span>
+            <span class="cd-window-title">Mon certificat</span>
+        </div>
+        <div class="cd-window-body">
+            <h1 class="cd-heading">Aperçu du certificat</h1>
+            <p class="cd-subheading">{{ certificat.type.libelle() }} · {{ certificat.titre }} · délivré le {{ certificat.delivreLe|date('d/m/Y') }}</p>
+            <div style="display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1rem;">
+                <a class="cd-button" href="{{ path('app_certificat_me_pdf', {code: certificat.code}) }}">⬇ Télécharger le PDF</a>
+                <a class="cd-button cd-button-cyan" href="{{ path('app_certificats_index') }}">← Mes certificats</a>
+                <a class="cd-button cd-button-small" href="{{ path('app_profile') }}">Mon profil</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="cd-cert-preview" style="zoom: 0.78; transform-origin: top center;">
+        {% include 'certificat/_certificat_corps.html.twig' with {'certificat': certificat} %}
+    </div>
+{% endblock %}

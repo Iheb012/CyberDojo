@@ -1,0 +1,34 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Créer un compte — CyberDojo{% endblock %}
+
+{% block body %}
+    <div class="cd-window" style="max-width:620px; margin:2rem auto;">
+        <div class="cd-window-bar">
+            <span class="cd-dot"></span><span class="cd-dot"></span><span class="cd-dot"></span>
+            <span class="cd-window-title">Créer un compte</span>
+        </div>
+        <div class="cd-window-body">
+            <h1 class="cd-heading">Rejoindre le Dojo</h1>
+            <p class="cd-subheading">Créez votre identifiant pour consulter vos cours certifiés, rejoindre des missions CTF et recevoir vos certificats.</p>
+
+            {{ form_start(form, {'attr': {'class': 'cd-form'}}) }}
+                {{ form_errors(form) }}
+                {% for field in form %}
+                    {% if 'hidden' not in field.vars.block_prefixes %}
+                        <div class="cd-form-row {{ field.vars.name == 'agreeTerms' ? 'cd-checkbox' : '' }}">
+                            {{ form_label(field, null, {'label_attr': {'class': 'cd-label'}}) }}
+                            {{ form_widget(field, {'attr': {'class': field.vars.name == 'agreeTerms' ? '' : 'cd-input'}}) }}
+                            {{ form_errors(field) }}
+                            {{ form_help(field) }}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+                {{ form_rest(form) }}
+                <button class="cd-button" type="submit">{{ cd_icon('check') }} Créer mon compte</button>
+            {{ form_end(form) }}
+
+            <p class="cd-help">Déjà inscrit ? <a href="{{ path('app_login') }}">Se connecter</a></p>
+        </div>
+    </div>
+{% endblock %}

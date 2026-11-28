@@ -1,0 +1,67 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}CTF Arena — CyberDojo{% endblock %}
+
+{% block body %}
+    <turbo-frame id="cd-frame-missions">
+    <div class="cd-window">
+        <div class="cd-window-bar">
+            <span class="cd-dot"></span><span class="cd-dot"></span><span class="cd-dot"></span>
+            <span class="cd-window-title">ctf_arena --list-missions</span>
+        </div>
+        <div class="cd-window-body">
+            <p class="cd-terminal-line"><span class="cd-prompt">$</span> ls /missions/ready --icons</p>
+            <h1 class="cd-heading">CTF Arena</h1>
+            <p class="cd-subheading">Missions opérationnelles, en solo ou en équipe (2 agents minimum).</p>
+
+            {% if estCertifie %}
+                <a class="cd-button cd-button-small" href="{{ path('app_ctf_new') }}" data-turbo-frame="_top">{{ cd_icon('plus') }} Construire une CTF</a>
+                <span class="cd-help">Vous avez validé le parcours : la construction est autorisée.</span>
+            {% elseif app.user %}
+                <button class="cd-button cd-button-small" type="button" disabled>{{ cd_icon('lock') }} Construire une CTF</button>
+                <div class="cd-lock-note">
+                    Accès réservé aux agents certifiés. Terminez le parcours pour débloquer les missions :
+                    {{ raisons|slice(0, 3)|join(' · ') }}{{ raisons|length > 3 ? ' …' : '' }}
+                </div>
+            {% else %}
+                <span class="cd-help">Connectez-vous ou acceptez une invitation pour rejoindre une mission.</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="cd-grid" style="margin-top: 1.2rem;">
+        {% for item in items %}
+            {% set ctf = item.ctf %}
+            <article class="cd-card {{ item.visible ? '' : 'cd-locked' }}">
+                <div class="cd-card-icon" aria-hidden="true">{{ cd_ctf_icon(ctf.icone) }}</div>
+                <h2 class="cd-card-title">{{ ctf.titre }}</h2>
+                <p class="cd-card-meta">
+                    <span class="cd-badge {{ ctf.estEquipe() ? 'cd-badge-cyan' : '' }}">{{ ctf.estEquipe() ? 'Équipe · 2+' : 'Solo' }}</span>
+                    &nbsp; {{ ctf.difficulte|capitalize }} · {{ ctf.totalPoints }} pts
+                </p>
+                <p class="cd-card-desc">{{ ctf.description|slice(0, 110) }}{{ ctf.description|length > 110 ? '…' : '' }}</p>
+
+                {% if item.participation %}
+                    <p class="cd-status-ok">✓ Inscrit · {{ item.participation.statut.libelle }}</p>
+                {% elseif not item.visible %}
+                    <div class="cd-lock-note">🔒 Mission verrouillée pour cet agent.</div>
+                {% endif %}
+
+                <div class="cd-card-footer">
+                    {% if item.visible %}
+                        <a class="cd-button cd-button-small" href="{{ path('app_ctf_show', {slug: ctf.slug}) }}" data-turbo-frame="_top">{{ cd_icon('terminal') }} Entrer</a>
+                        <span class="cd-badge cd-badge-amber">Ready</span>
+                    {% else %}
+                        <button class="cd-button cd-button-small" type="button" disabled title="{{ raisons|join(' · ') ?: 'Invitation requise pour cette mission' }}">
+                            {{ cd_icon('lock') }} Accès verrouillé
+                        </button>
+                        <span class="cd-badge cd-badge-red">Locked</span>
+                    {% endif %}
+                </div>
+            </article>
+        {% else %}
+            <p>Aucune mission disponible.</p>
+        {% endfor %}
+    </div>
+    </turbo-frame>
+{% endblock %}

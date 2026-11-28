@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Courrier local — CyberDojo{% endblock %}
+
+{% block body %}
+    <div class="cd-window">
+        <div class="cd-window-bar">
+            <span class="cd-dot"></span><span class="cd-dot"></span><span class="cd-dot"></span>
+            <span class="cd-window-title">mailbox --inbox</span>
+        </div>
+        <div class="cd-window-body">
+            <p class="cd-terminal-line"><span class="cd-prompt">$</span> mail --list --local</p>
+            <h1 class="cd-heading">Courrier envoyé</h1>
+            <p class="cd-subheading">
+                Tous les messages émis par CyberDojo sont conservés ici (transport local <code>cyberdojo://mailbox</code>).
+                Pour envoyer de vrais e-mails, configurez <code>MAILER_DSN</code> dans <code>.env.local</code>.
+            </p>
+
+            {% if messages %}
+                <div class="cd-list">
+                    {% for message in messages %}
+                        <details class="cd-list-item" style="display:block;">
+                            <summary style="cursor:pointer;">
+                                <span class="cd-index">{{ cd_icon('mail') }}</span>
+                                <strong>{{ message.objet }}</strong>
+                                <span class="cd-help">→ {{ message.destinataire }}</span>
+                                <span class="cd-help">{{ message.date|date('d/m/Y H:i') }}</span>
+                            </summary>
+                            <pre class="cd-mail-raw">{{ message.brut }}</pre>
+                        </details>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="cd-lock-note">Aucun courriel pour l’instant. Envoyez une invitation depuis une CTF d’équipe.</div>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

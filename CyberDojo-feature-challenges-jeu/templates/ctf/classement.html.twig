@@ -1,0 +1,53 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Classement CTF — CyberDojo{% endblock %}
+
+{% block body %}
+    <turbo-frame id="cd-frame-classement">
+    <div class="cd-window">
+        <div class="cd-window-bar">
+            <span class="cd-dot"></span><span class="cd-dot"></span><span class="cd-dot"></span>
+            <span class="cd-window-title">Classement</span>
+        </div>
+        <div class="cd-window-body">
+            <h1 class="cd-heading">Classement CTF</h1>
+            <p class="cd-subheading">Membres CyberDojo classés selon leurs points réels et leurs scores de participation.</p>
+            <div style="display:flex; flex-wrap:wrap; gap:.5rem;">
+                <a class="cd-button cd-button-small" href="{{ path('app_profile') }}" data-turbo-frame="_top">Mon profil</a>
+                <a class="cd-button cd-button-small" href="{{ path('app_certificats_index') }}" data-turbo-frame="_top">Mes certificats</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="cd-window" style="margin-top:1rem;">
+        <div class="cd-window-body">
+            <table style="width:100%; border-collapse:collapse; font-size:.9rem;">
+                <thead>
+                    <tr style="text-align:left; border-bottom:1px solid #2b4b45;">
+                        <th style="padding:.5rem;">Rang</th>
+                        <th style="padding:.5rem;">Agent</th>
+                        <th style="padding:.5rem;">Badge</th>
+                        <th style="padding:.5rem;">Points</th>
+                        <th style="padding:.5rem;">Score CTF</th>
+                        <th style="padding:.5rem;">Missions terminées</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ligne in classement %}
+                        <tr style="border-bottom:1px solid rgba(255,255,255,.08); {{ ligne.user.id == moi.id ? 'background:rgba(45,212,191,.08);' : '' }}">
+                            <td style="padding:.5rem;">#{{ ligne.rang }}</td>
+                            <td style="padding:.5rem;">{{ ligne.user.pseudo }}{{ ligne.user.id == moi.id ? ' <span class="cd-badge cd-badge-cyan">vous</span>' : '' }}</td>
+                            <td style="padding:.5rem;">{{ ligne.user.badge ?: '—' }}</td>
+                            <td style="padding:.5rem;">{{ ligne.points }}</td>
+                            <td style="padding:.5rem;">{{ ligne.scoreCtf }}</td>
+                            <td style="padding:.5rem;">{{ ligne.terminees }} / {{ ligne.participations }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="6" style="padding:.5rem;">Aucun agent autorisé pour le moment.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    </turbo-frame>
+{% endblock %}

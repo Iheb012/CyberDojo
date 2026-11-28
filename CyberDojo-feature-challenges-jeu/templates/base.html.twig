@@ -1,0 +1,272 @@
+{% set cd_desktop = app.user is not null %}
+{% set cd_route = app.request.attributes.get('_route') %}
+{% set cd_certificats_path = cd_path('app_certificats_index') %}
+{% set cd_profil_path = cd_path('app_profile') %}
+{% set cd_classement_path = cd_path('app_classement') %}
+{% set cd_equipes_path = cd_path('app_equipes') %}
+<!DOCTYPE html>
+<html lang="fr">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <meta name="theme-color" content="#050a0a">
+        <meta name="color-scheme" content="dark">
+        <meta name="description" content="CyberDojo Academy — formations en cybersécurité, missions CTF et certificats.">
+        <title>{% block title %}CyberDojo — Formations & CTF{% endblock %}</title>
+        <script>
+            (function () {
+                try {
+                    var theme = localStorage.getItem('cyberdojo-theme');
+                    if (theme) document.documentElement.setAttribute('data-theme', theme);
+                } catch (error) { /* stockage indisponible : thème par défaut */ }
+            })();
+        </script>
+        <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 128 128%22><text y=%221em%22 font-size=%22100%22>🛡️</text></svg>">
+        {% block stylesheets %}{% endblock %}
+        {% block javascripts %}
+            {% block importmap %}{{ importmap('app') }}{% endblock %}
+        {% endblock %}
+    </head>
+    <body>
+        <a class="cd-skip-link" href="#contenu">Aller au contenu</a>
+        <div class="cd-shell" data-controller="desktop" data-desktop-mode="{{ cd_desktop ? '1' : '0' }}">
+            <div class="cd-header">
+                <header class="cd-topbar">
+                    <a class="cd-brand" href="{{ path('app_dashboard') }}">
+                        <span class="cd-brand-mark">{{ cd_icon('shield') }}</span>
+                        <span>CYBERDOJO<small>Academy · Cybersécurité</small></span>
+                    </a>
+
+                    <div class="cd-player" aria-label="Compte courant">
+                        {% if app.user %}
+                            <span class="cd-avatar" aria-hidden="true">{{ app.user.pseudo|slice(0, 1)|upper }}</span>
+                            <span class="cd-player-id">
+                                <strong>{{ app.user.pseudo }}</strong>
+                                <small><span class="cd-led"></span> Membre CyberDojo</small>
+                            </span>
+                        {% else %}
+                            <span class="cd-player-id"><strong>Espace invité</strong><small>Exploration libre</small></span>
+                        {% endif %}
+                    </div>
+
+                    <nav class="cd-nav" aria-label="Navigation principale">
+                        <a href="{{ path('app_dashboard') }}" class="{{ cd_route == 'app_dashboard' ? 'cd-nav-active' : '' }}">{{ cd_icon('desktop') }} <span>Mon bureau</span></a>
+                        <a href="{{ path('app_cours_index') }}" class="{{ cd_route starts with 'app_cours' ? 'cd-nav-active' : '' }}">{{ cd_icon('book') }} <span>Mes cours</span></a>
+                        <a href="{{ path('app_ctf_index') }}" class="{{ cd_route starts with 'app_ctf' ? 'cd-nav-active' : '' }}">{{ cd_icon('terminal') }} <span>Mes missions</span></a>
+                        <a href="{{ cd_equipes_path ?: path('app_ctf_index') }}" class="{{ cd_route == 'app_equipes' ? 'cd-nav-active' : '' }}">{{ cd_icon('team') }} <span>Mes équipes</span></a>
+                        <a href="{{ cd_certificats_path ?: path('app_dashboard') ~ '#certificats' }}" class="{{ cd_route starts with 'app_certificat' ? 'cd-nav-active' : '' }}">{{ cd_icon('certificate') }} <span>Mes certificats</span></a>
+                        <a href="{{ cd_profil_path ?: path('app_dashboard') }}">{{ cd_icon('user') }} <span>Mon profil</span></a>
+                        <a href="{{ path('app_mailbox') }}" class="{{ cd_route == 'app_mailbox' ? 'cd-nav-active' : '' }}">{{ cd_icon('mail') }} <span>Messages</span></a>
+                        {% if is_granted('ROLE_ADMIN') %}
+                            <a href="{{ path('app_admin_ctf') }}" class="{{ cd_route starts with 'app_admin' ? 'cd-nav-active' : '' }}">{{ cd_icon('shield') }} <span>Administration</span></a>
+                        {% endif %}
+                    </nav>
+
+                    <div class="cd-user">
+                        <button type="button" class="cd-theme-toggle" data-desktop-target="themeButton" data-action="desktop#cycleTheme" aria-label="Changer de thème" title="Changer de thème">
+                            {{ cd_icon('palette') }} <span data-desktop-target="themeLabel">Matrix</span>
+                        </button>
+                        {% if app.user %}
+                            <a href="{{ path('app_logout') }}">{{ cd_icon('logout') }} Déconnexion</a>
+                        {% else %}
+                            <a href="{{ path('app_login') }}">{{ cd_icon('user') }} Connexion</a>
+                            <a href="{{ path('app_register') }}">{{ cd_icon('plus') }} Inscription</a>
+                        {% endif %}
+                    </div>
+                </header>
+                <div class="cd-statusstrip">
+                    <span><span class="cd-led"></span> CyberDojo Academy</span>
+                    <span class="cd-statusstrip-center">Formations · Missions · Certifications</span>
+                    <span>{{ 'now'|date('d/m/Y H:i') }}</span>
+                </div>
+            </div>
+
+            <main class="cd-main {{ cd_desktop ? 'cd-desktop' : '' }}" id="contenu">
+                {% if cd_desktop %}
+                    <section class="cd-desktop-icons" aria-label="Applications du bureau">
+                        <button type="button" class="cd-desk-icon" data-desktop-target="icon" data-action="click->desktop#open keydown->desktop#iconKeydown" data-desktop-window-id="accueil" aria-label="Ouvrir Mon bureau" aria-controls="cd-window-accueil" aria-expanded="true">
+                            <span class="cd-desk-icon-art">{{ cd_icon('desktop') }}</span><span>Mon bureau</span>
+                        </button>
+                        <button type="button" class="cd-desk-icon" data-desktop-target="icon" data-action="click->desktop#open keydown->desktop#iconKeydown" data-desktop-window-id="cours" aria-label="Ouvrir Mes cours" aria-controls="cd-window-cours" aria-expanded="false">
+                            <span class="cd-desk-icon-art">{{ cd_icon('book') }}</span><span>Mes cours</span>
+                        </button>
+                        <button type="button" class="cd-desk-icon" data-desktop-target="icon" data-action="click->desktop#open keydown->desktop#iconKeydown" data-desktop-window-id="missions" aria-label="Ouvrir Mes missions" aria-controls="cd-window-missions" aria-expanded="false">
+                            <span class="cd-desk-icon-art">{{ cd_icon('terminal') }}</span><span>Mes missions</span>
+                        </button>
+                        <button type="button" class="cd-desk-icon" data-desktop-target="icon" data-action="click->desktop#open keydown->desktop#iconKeydown" data-desktop-window-id="equipes" aria-label="Ouvrir Mes équipes" aria-controls="cd-window-equipes" aria-expanded="false">
+                            <span class="cd-desk-icon-art">{{ cd_icon('team') }}</span><span>Mes équipes</span>
+                        </button>
+                        <button type="button" class="cd-desk-icon" data-desktop-target="icon" data-action="click->desktop#open keydown->desktop#iconKeydown" data-desktop-window-id="classement" aria-label="Ouvrir Mon classement" aria-controls="cd-window-classement" aria-expanded="false">
+                            <span class="cd-desk-icon-art">{{ cd_icon('ranking') }}</span><span>Mon classement</span>
+                        </button>
+                        <button type="button" class="cd-desk-icon" data-desktop-target="icon" data-action="click->desktop#open keydown->desktop#iconKeydown" data-desktop-window-id="certificats" aria-label="Ouvrir Mes certificats" aria-controls="cd-window-certificats" aria-expanded="false">
+                            <span class="cd-desk-icon-art">{{ cd_icon('certificate') }}</span><span>Mes certificats</span>
+                        </button>
+                        <button type="button" class="cd-desk-icon" data-desktop-target="icon" data-action="click->desktop#open keydown->desktop#iconKeydown" data-desktop-window-id="profil" aria-label="Ouvrir Mon profil" aria-controls="cd-window-profil" aria-expanded="false">
+                            <span class="cd-desk-icon-art">{{ cd_icon('user') }}</span><span>Mon profil</span>
+                        </button>
+                        <a class="cd-desk-icon cd-desk-icon-logout" href="{{ path('app_logout') }}" aria-label="Se déconnecter">
+                            <span class="cd-desk-icon-art">{{ cd_icon('logout') }}</span><span>Déconnexion</span>
+                        </a>
+                    </section>
+
+                    <div class="cd-desktop-stage">
+                        <section class="cd-desktop-windows" aria-label="Fenêtres ouvertes">
+                            {# La fenêtre principale affiche le contenu réel de la page demandée. #}
+                            <article class="cd-window cd-desk-window is-open is-active"
+                                     id="cd-window-accueil"
+                                     data-desktop-target="window"
+                                     data-desktop-window-id="accueil"
+                                     data-desktop-window-title="Mon bureau"
+                                     aria-labelledby="cd-window-title-accueil"
+                                     tabindex="-1">
+                                <div class="cd-window-bar cd-desk-window-bar">
+                                    <div class="cd-win-controls" role="group" aria-label="Contrôles de la fenêtre Mon bureau">
+                                        <button type="button" class="cd-dot cd-win-control" data-action="desktop#minimize" aria-label="Réduire la fenêtre Mon bureau" title="Réduire"></button>
+                                        <button type="button" class="cd-dot cd-win-control" data-action="desktop#maximize" aria-label="Agrandir la fenêtre Mon bureau" aria-pressed="false" title="Agrandir"></button>
+                                        <button type="button" class="cd-dot cd-win-control" data-action="desktop#close" aria-label="Fermer la fenêtre Mon bureau" title="Fermer"></button>
+                                    </div>
+                                    <span class="cd-window-title cd-desk-window-title" id="cd-window-title-accueil">{{ cd_icon('desktop') }} Mon bureau</span>
+                                    <span class="cd-window-led" aria-hidden="true"></span>
+                                </div>
+                                <div class="cd-window-body cd-desk-window-body">
+                                    {% for type, messages in app.flashes %}
+                                        {% for message in messages %}
+                                            <div class="cd-alert cd-alert-{{ type == 'success' ? 'success' : (type == 'error' ? 'error' : 'warning') }}">{{ message }}</div>
+                                        {% endfor %}
+                                    {% endfor %}
+
+                                    {% block body %}{% endblock %}
+                                </div>
+                            </article>
+
+                            {% embed 'ctf/_window.html.twig' with { id: 'cours', title: 'Mes cours', icon: 'book' } %}
+                                {% block window_content %}
+                                    <turbo-frame id="cd-frame-cours" src="{{ path('app_cours_index') }}" loading="lazy">
+                                        <p class="cd-help">Chargement des cours…</p>
+                                    </turbo-frame>
+                                    <p class="cd-desktop-window-footer"><a href="{{ path('app_cours_index') }}" data-turbo-frame="_top">{{ cd_icon('book') }} Ouvrir Mes cours en pleine page</a></p>
+                                {% endblock %}
+                            {% endembed %}
+
+                            {% embed 'ctf/_window.html.twig' with { id: 'missions', title: 'Mes missions', icon: 'terminal' } %}
+                                {% block window_content %}
+                                    <turbo-frame id="cd-frame-missions" src="{{ path('app_ctf_index') }}" loading="lazy">
+                                        <p class="cd-help">Chargement des missions…</p>
+                                    </turbo-frame>
+                                    <p class="cd-desktop-window-footer"><a href="{{ path('app_ctf_index') }}" data-turbo-frame="_top">{{ cd_icon('terminal') }} Ouvrir Mes missions en pleine page</a></p>
+                                {% endblock %}
+                            {% endembed %}
+
+                            {% embed 'ctf/_window.html.twig' with { id: 'equipes', title: 'Mes équipes', icon: 'team' } %}
+                                {% block window_content %}
+                                    {% if cd_equipes_path %}
+                                        <turbo-frame id="cd-frame-equipes" src="{{ cd_equipes_path }}" loading="lazy">
+                                            <p class="cd-help">Chargement des équipes…</p>
+                                        </turbo-frame>
+                                        <p class="cd-desktop-window-footer"><a href="{{ cd_equipes_path }}" data-turbo-frame="_top">{{ cd_icon('team') }} Ouvrir Mes équipes en pleine page</a></p>
+                                    {% else %}
+                                        <p class="cd-help">Vos équipes apparaîtront ici.</p>
+                                    {% endif %}
+                                {% endblock %}
+                            {% endembed %}
+
+                            {% embed 'ctf/_window.html.twig' with { id: 'classement', title: 'Mon classement', icon: 'ranking' } %}
+                                {% block window_content %}
+                                    {% if cd_classement_path %}
+                                        <turbo-frame id="cd-frame-classement" src="{{ cd_classement_path }}" loading="lazy">
+                                            <p class="cd-help">Chargement du classement…</p>
+                                        </turbo-frame>
+                                        <p class="cd-desktop-window-footer"><a href="{{ cd_classement_path }}" data-turbo-frame="_top">{{ cd_icon('ranking') }} Ouvrir le classement en pleine page</a></p>
+                                    {% else %}
+                                        <p class="cd-help">Le classement des membres sera disponible ici.</p>
+                                        <a class="cd-button cd-button-small" href="{{ path('app_ctf_index') }}" data-turbo-frame="_top">{{ cd_icon('terminal') }} Voir les missions</a>
+                                    {% endif %}
+                                {% endblock %}
+                            {% endembed %}
+
+                            {% embed 'ctf/_window.html.twig' with { id: 'certificats', title: 'Mes certificats', icon: 'certificate' } %}
+                                {% block window_content %}
+                                    {% if cd_certificats_path %}
+                                        <turbo-frame id="cd-frame-certificats" src="{{ cd_certificats_path }}" loading="lazy">
+                                            <p class="cd-help">Chargement des certificats…</p>
+                                        </turbo-frame>
+                                        <p class="cd-desktop-window-footer"><a href="{{ cd_certificats_path }}" data-turbo-frame="_top">{{ cd_icon('certificate') }} Ouvrir Mes certificats en pleine page</a></p>
+                                    {% else %}
+                                        <p class="cd-help">Vos certificats obtenus sont listés sur le tableau de bord.</p>
+                                        <a class="cd-button cd-button-small" href="{{ path('app_dashboard') }}#certificats" data-turbo-frame="_top">{{ cd_icon('certificate') }} Voir mes certificats</a>
+                                    {% endif %}
+                                {% endblock %}
+                            {% endembed %}
+
+                            {% embed 'ctf/_window.html.twig' with { id: 'profil', title: 'Mon profil', icon: 'user' } %}
+                                {% block window_content %}
+                                    {% if cd_profil_path %}
+                                        <turbo-frame id="cd-frame-profil" src="{{ cd_profil_path }}" loading="lazy">
+                                            <p class="cd-help">Chargement du profil…</p>
+                                        </turbo-frame>
+                                        <p class="cd-desktop-window-footer"><a href="{{ cd_profil_path }}" data-turbo-frame="_top">{{ cd_icon('user') }} Ouvrir Mon profil en pleine page</a></p>
+                                    {% else %}
+                                        <p>Connecté : <strong>{{ app.user.pseudo }}</strong>.</p>
+                                        <a class="cd-button cd-button-small" href="{{ path('app_dashboard') }}" data-turbo-frame="_top">{{ cd_icon('desktop') }} Retour au bureau</a>
+                                    {% endif %}
+                                {% endblock %}
+                            {% endembed %}
+                        </section>
+                    </div>
+                {% else %}
+                    {% for type, messages in app.flashes %}
+                        {% for message in messages %}
+                            <div class="cd-alert cd-alert-{{ type == 'success' ? 'success' : (type == 'error' ? 'error' : 'warning') }}">{{ message }}</div>
+                        {% endfor %}
+                    {% endfor %}
+
+                    {{ block('body') }}
+                {% endif %}
+            </main>
+
+            <footer class="cd-footer cd-taskbar">
+                {% if cd_desktop %}
+                    <button type="button" class="cd-taskbar-start" data-action="desktop#toggleStart" aria-label="Ouvrir le menu Démarrer" aria-controls="cd-start-menu" aria-expanded="false">▣ Menu</button>
+                    <nav class="cd-taskbar-items" data-desktop-target="taskbar" aria-label="Fenêtres ouvertes">
+                        {% for item in [
+                            {id: 'accueil', title: 'Mon bureau'},
+                            {id: 'cours', title: 'Mes cours'},
+                            {id: 'missions', title: 'Mes missions'},
+                            {id: 'equipes', title: 'Mes équipes'},
+                            {id: 'classement', title: 'Mon classement'},
+                            {id: 'certificats', title: 'Mes certificats'},
+                            {id: 'profil', title: 'Mon profil'}
+                        ] %}
+                            <button type="button" class="cd-taskbar-item{{ item.id == 'accueil' ? ' is-active' : '' }}"
+                                    data-desktop-target="taskItem" data-desktop-window-id="{{ item.id }}"
+                                    aria-label="Basculer la fenêtre {{ item.title }}" aria-pressed="{{ item.id == 'accueil' ? 'true' : 'false' }}"
+                                    {{ item.id == 'accueil' ? '' : 'hidden' }}>
+                                <span class="cd-led" aria-hidden="true"></span> {{ item.title }}
+                            </button>
+                        {% endfor %}
+                    </nav>
+                    <div class="cd-start-menu" id="cd-start-menu" data-desktop-target="startMenu" hidden>
+                        <span class="cd-start-menu-title">CYBERDOJO ACADEMY</span>
+                        <a href="{{ path('app_dashboard') }}">{{ cd_icon('desktop') }} Mon bureau</a>
+                        <a href="{{ path('app_cours_index') }}">{{ cd_icon('book') }} Mes cours</a>
+                        <a href="{{ path('app_ctf_index') }}">{{ cd_icon('terminal') }} Mes missions</a>
+                        <a href="{{ cd_equipes_path ?: path('app_ctf_index') }}">{{ cd_icon('team') }} Mes équipes</a>
+                        <a href="{{ cd_classement_path ?: path('app_ctf_index') }}">{{ cd_icon('ranking') }} Mon classement</a>
+                        <a href="{{ cd_certificats_path ?: path('app_dashboard') ~ '#certificats' }}">{{ cd_icon('certificate') }} Mes certificats</a>
+                        <a href="{{ cd_profil_path ?: path('app_dashboard') }}">{{ cd_icon('user') }} Mon profil</a>
+                        <a href="{{ path('app_mailbox') }}">{{ cd_icon('mail') }} Messages envoyés</a>
+                        {% if is_granted('ROLE_ADMIN') %}
+                            <a href="{{ path('app_admin_ctf') }}">{{ cd_icon('shield') }} Administration</a>
+                        {% endif %}
+                        <a href="{{ path('app_logout') }}">{{ cd_icon('logout') }} Déconnexion</a>
+                    </div>
+                    <span class="cd-footer-text">Learn « Practice « Protect &nbsp;·&nbsp; CyberDojo Academy</span>
+                {% else %}
+                    <span class="cd-footer-text">Learn « Practice « Protect &nbsp;·&nbsp; CyberDojo Academy</span>
+                {% endif %}
+                <span class="cd-taskbar-clock">{{ 'now'|date('H:i') }}</span>
+            </footer>
+        </div>
+    </body>
+</html>

@@ -1,0 +1,116 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ estExpediteur ? 'Invitation envoyée' : 'Voir l’invitation' }} — CyberDojo{% endblock %}
+
+{% block body %}
+<div class="cd-invitation-page">
+    <header class="cd-page-head">
+        <div>
+            <p class="cd-eyebrow">{{ estExpediteur ? 'Espace inviteur · CyberDojo Academy' : 'Invitation personnelle · CyberDojo Academy' }}</p>
+            <h1 class="cd-heading">{{ estExpediteur ? 'Invitation envoyée pour la CTF « '~ctf.titre~' »' : 'Invitation à la CTF « '~ctf.titre~' »' }}</h1>
+            <p class="cd-subheading">
+                {% if estExpediteur %}
+                    Vous avez invité <strong>{{ invitation.email }}</strong> à rejoindre l’équipe <strong>{{ equipe.nom }}</strong>.
+                {% else %}
+                    Envoyée par <strong>{{ invitation.invitedBy ? invitation.invitedBy.pseudo : 'le capitaine de l’équipe' }}</strong>
+                    pour rejoindre l’équipe <strong>{{ equipe.nom }}</strong>.
+                {% endif %}
+            </p>
+        </div>
+        <span class="cd-invitation-icon" aria-hidden="true">{{ cd_ctf_icon(ctf.icone) }}</span>
+    </header>
+
+    {% if message %}
+        <div class="cd-alert {{ estExpediteur ? 'cd-alert-warning' : 'cd-alert-error' }}">{{ message }}</div>
+    {% elseif not identiteCorrespond %}
+        <div class="cd-alert cd-alert-warning">
+            Cette invitation est liée à l’adresse <strong>{{ invitation.email }}</strong>.
+            Connectez-vous avec cette adresse pour l’accepter ; aucun e-mail ne doit être ressaisi.
+        </div>
+    {% endif %}
+
+    <div class="cd-invitation-grid">
+        <section class="cd-window">
+            <div class="cd-window-bar"><span class="cd-window-title">La mission</span></div>
+            <div class="cd-window-body">
+                <h2 class="cd-card-title" style="margin-top:0;">{{ ctf.titre }}</h2>
+                <p>{{ ctf.description }}</p>
+                <p class="cd-card-meta">
+                    <span class="cd-badge">{{ ctf.estEquipe() ? 'Équipe · 2 membres minimum' : 'Solo' }}</span>
+                    &nbsp; {{ ctf.difficulte|capitalize }} · {{ ctf.totalPoints }} points
+                    {% if ctf.pointsRequis > 0 %} · {{ ctf.pointsRequis }} pts requis{% endif %}
+                </p>
+                <p class="cd-help">Ce lien n’ouvre que cette mission : aucun accès aux autres CTF.</p>
+            </div>
+        </section>
+
+        <section class="cd-window">
+            <div class="cd-window-bar"><span class="cd-window-title">L’équipe</span></div>
+            <div class="cd-window-body">
+                <h2 class="cd-card-title" style="margin-top:0;">{{ equipe.nom }}</h2>
+                <p class="cd-help">{{ equipe.description ?: 'Aucune description d’équipe.' }}</p>
+                <ul class="cd-list cd-list-compact">
+                    {% for membre in equipe.membres %}
+                        <li class="cd-list-item"><span class="cd-list-main">{{ membre.pseudo }}</span></li>
+                    {% else %}
+                        <li class="cd-list-item">Aucun membre listé.</li>
+                    {% endfor %}
+                </ul>
+                <p class="cd-help">Capitaine : <strong>{{ equipe.createur ? equipe.createur.pseudo : 'le capitaine de l’équipe' }}</strong></p>
+            </div>
+        </section>
+    </div>
+
+    <p class="cd-alert cd-alert-info">
+        ⏳ Cette invitation expire le <strong>{{ invitation.expireLe|date('d/m/Y H:i') }}</strong>
+        (délai de {{ invitation.delaiExpiration }}). Elle est adressée à
+        <strong>{{ invitation.email }}</strong> : aucune saisie d’e-mail n’est nécessaire.
+    </p>
+
+    {% if estExpediteur %}
+        <section class="cd-window" style="margin-top:1rem;">
+            <div class="cd-window-bar"><span class="cd-window-title">Gestion de l’invitation</span></div>
+            <div class="cd-window-body">
+                <p class="cd-card-meta">Statut : <strong>{{ invitation.statut.libelle }}</strong></p>
+                <p class="cd-help">Espace réservé à l’inviteur : vous pouvez relancer ou révoquer cette invitation, mais jamais l’accepter à la place du membre invité.</p>
+                {% if gestion and invitation.statut.value == 'en_attente' %}
+                    <div class="cd-invitation-actions">
+                        <form method="post" action="{{ path('app_ctf_resend', {slug: ctf.slug, id: invitation.id}) }}" class="cd-form">
+                            <input type="hidden" name="_token" value="{{ gestion.renvoyer }}">
+                            <button type="submit" class="cd-button cd-button-cyan">Renvoyer l’invitation</button>
+                        </form>
+                        <form method="post" action="{{ path('app_ctf_revoke', {slug: ctf.slug, id: invitation.id}) }}" class="cd-form">
+                            <input type="hidden" name="_token" value="{{ gestion.revoquer }}">
+                            <button type="submit" class="cd-button cd-button-danger">Révoquer l’invitation</button>
+                        </form>
+                    </div>
+                {% endif %}
+                <p class="cd-help"><a href="{{ path('app_equipes') }}" data-turbo-frame="_top">Voir mes équipes</a></p>
+            </div>
+        </section>
+    {% elseif afficherActions %}
+        <div class="cd-invitation-actions" role="group" aria-label="Répondre à l’invitation">
+            <form method="post" action="{{ path('app_invitation_accept', {token: invitation.token}) }}" class="cd-form">
+                <input type="hidden" name="action" value="accepter">
+                <input type="hidden" name="_token" value="{{ csrfAccept }}">
+                <button type="submit" class="cd-button cd-button-primary">Accepter et rejoindre le CTF</button>
+            </form>
+            <form method="post" action="{{ path('app_invitation_accept', {token: invitation.token}) }}" class="cd-form">
+                <input type="hidden" name="action" value="refuser">
+                <input type="hidden" name="_token" value="{{ csrfRefus }}">
+                <button type="submit" class="cd-button cd-button-danger">Refuser l’invitation</button>
+            </form>
+        </div>
+
+        {% if not app.user %}
+            <p class="cd-help">
+                Pas encore membre ?
+                <a href="{{ path('app_register', {email: invitation.email}) }}">Créer un compte CyberDojo</a>
+                avec l’adresse invitée pour accéder aux autres formations et certificats.
+            </p>
+        {% endif %}
+    {% else %}
+        <div class="cd-lock-note">Pour obtenir un nouveau lien, contactez le capitaine de l’équipe.</div>
+    {% endif %}
+</div>
+{% endblock %}

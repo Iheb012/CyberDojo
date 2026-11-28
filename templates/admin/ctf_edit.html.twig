@@ -1,0 +1,27 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Modifier la mission {{ ctf.titre }} — CyberDojo{% endblock %}
+
+{% block body %}
+<div class="cd-admin">
+    <p class="cd-terminal-line"><span class="cd-prompt">$</span> edit /missions/{{ ctf.slug }}</p>
+    <h1 class="cd-heading">Modifier la mission « {{ ctf.titre }} »</h1>
+    <p class="cd-subheading">Slug inchangé : <code>{{ ctf.slug }}</code>. Les épreuves cochées sont associées à cette mission.</p>
+
+    {{ form_start(form, {'attr': {'class': 'cd-form'}}) }}
+        {{ form_row(form.titre) }}
+        {{ form_row(form.description) }}
+        {{ form_row(form.icone) }}
+        {{ form_row(form.difficulte) }}
+        {{ form_row(form.mode) }}
+        {{ form_row(form.pointsRequis) }}
+        {{ form_row(form.dateDebut) }}
+        {{ form_row(form.dateFin) }}
+        {{ form_row(form.challenges) }}
+        <div class="cd-admin-actions">
+            <button type="submit" class="cd-button">Enregistrer les modifications</button>
+            <a class="cd-button cd-button-cyan" href="{{ path('app_admin_ctf') }}">Retour à la console</a>
+        </div>
+    {{ form_end(form) }}
+</div>
+{% endblock %}

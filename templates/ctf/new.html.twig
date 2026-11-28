@@ -1,0 +1,34 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Construire une CTF — CyberDojo{% endblock %}
+
+{% block body %}
+    <div class="cd-window">
+        <div class="cd-window-bar">
+            <span class="cd-dot"></span><span class="cd-dot"></span><span class="cd-dot"></span>
+            <span class="cd-window-title">ctf_builder --new</span>
+        </div>
+        <div class="cd-window-body">
+            <p class="cd-terminal-line"><span class="cd-prompt">$</span> ./build-mission --eligibility=ok</p>
+            <h1 class="cd-heading">Construire une mission CTF</h1>
+            <p class="cd-subheading">Choisissez une icône symbolique, un mode de jeu et les épreuves composant la mission.</p>
+
+            {{ form_start(form, {'attr': {'class': 'cd-form'}}) }}
+                {{ form_errors(form) }}
+                {% for field in form %}
+                    <div class="cd-form-row">
+                        {{ form_label(field, null, {'label_attr': {'class': 'cd-label'}}) }}
+                        {{ form_widget(field, {'attr': {'class': 'cd-input'}}) }}
+                        {{ form_errors(field) }}
+                        {{ form_help(field) }}
+                    </div>
+                {% endfor %}
+                {{ form_rest(form) }}
+                <div>
+                    <button type="submit" class="cd-button">Déployer la mission</button>
+                    <a class="cd-button cd-button-cyan" href="{{ path('app_ctf_index') }}">Annuler</a>
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
+{% endblock %}

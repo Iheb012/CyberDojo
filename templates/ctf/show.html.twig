@@ -1,0 +1,175 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ ctf.titre }} — CTF CyberDojo{% endblock %}
+
+{% block body %}
+<div data-controller="ctf"
+     data-ctf-base-value="{{ app.request.basePath }}/api/ctf/{{ ctf.slug }}/challenges"
+     data-ctf-csrf-value="{{ csrfFlag }}">
+    <div class="cd-window">
+        <div class="cd-window-bar">
+            <span class="cd-dot"></span><span class="cd-dot"></span><span class="cd-dot"></span>
+            <span class="cd-window-title">mission://{{ ctf.slug }}</span>
+        </div>
+        <div class="cd-window-body">
+            <p class="cd-terminal-line"><span class="cd-prompt">$</span> connect --mission={{ ctf.slug }}</p>
+            <div style="display:flex; gap:1rem; align-items:flex-start;">
+                <div aria-hidden="true">{{ cd_ctf_icon(ctf.icone) }}</div>
+                <div>
+                    <h1 class="cd-heading">{{ ctf.titre }}</h1>
+                    <p class="cd-card-meta">
+                        <span class="cd-badge {{ ctf.estEquipe() ? 'cd-badge-cyan' : '' }}">{{ ctf.estEquipe() ? 'Équipe · 2 agents minimum' : 'Solo' }}</span>
+                        &nbsp; {{ ctf.difficulte|capitalize }} · {{ ctf.totalPoints }} points
+                        {% if ctf.pointsRequis > 0 %} · {{ ctf.pointsRequis }} pts requis{% endif %}
+                    </p>
+                    <p>{{ ctf.description }}</p>
+                </div>
+            </div>
+
+            {% for message in errors %}
+                <div class="cd-alert cd-alert-warning">{{ message }}</div>
+            {% endfor %}
+
+            {% if participation %}
+                <p class="cd-status-ok">✓ Participant : {{ participation.nomParticipant }} — {{ participation.statut.libelle }} — {{ participation.score }} pts</p>
+                {% if participation.statut.value == 'terminee' and certificat %}
+                    <div class="cd-alert cd-alert-success">
+                        🏆 Mission terminée ! Certificat <strong>{{ certificat.code }}</strong> délivré.
+                        <a class="cd-button cd-button-small" href="{{ path('app_certificat_pdf', {code: certificat.code}) }}">Télécharger le PDF</a>
+                    </div>
+                {% endif %}
+            {% elseif app.user %}
+                {% if ctf.estSolo() %}
+                    <form method="post" action="{{ path('app_ctf_join', {slug: ctf.slug}) }}" class="cd-form-inline">
+                        <input type="hidden" name="_token" value="{{ csrfJoin }}">
+                        <button type="submit" class="cd-button">Rejoindre en solo</button>
+                    </form>
+                {% elseif equipeForm %}
+                    {{ form_start(equipeForm, {'action': path('app_ctf_team_new', {slug: ctf.slug}), 'attr': {'class': 'cd-form cd-form-inline'}}) }}
+                        <input type="hidden" name="_token" value="{{ csrfTeam }}">
+                        {{ form_widget(equipeForm.nom, {'attr': {'class': 'cd-input', 'placeholder': 'Nom de l’équipe'}}) }}
+                        {{ form_widget(equipeForm.description, {'attr': {'class': 'cd-input', 'placeholder': 'Description (optionnel)'}}) }}
+                        {{ form_errors(equipeForm) }}
+                        <button type="submit" class="cd-button">Créer l’équipe</button>
+                    {{ form_end(equipeForm) }}
+                {% endif %}
+            {% else %}
+                <div class="cd-lock-note">Connectez-vous ou acceptez une invitation pour participer à cette mission.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="cd-two-cols" style="margin-top:1rem;">
+        <div class="cd-window">
+            <div class="cd-window-bar"><span class="cd-window-title">épreuves / {{ challenges|length }}</span></div>
+            <div class="cd-window-body">
+                {% if challenges %}
+                    <ul class="cd-list" data-ctf-target="challenges">
+                        {% for challenge in challenges %}
+                            <li class="cd-list-item" data-challenge-row="{{ challenge.id }}">
+                                <span class="cd-index">{{ loop.index }}</span>
+                                <div class="cd-list-main">
+                                    <div class="cd-list-title">{{ challenge.titre }}</div>
+                                    <div class="cd-list-sub">{{ challenge.difficulte }} · {{ challenge.points }} pts · {{ challenge.typeObjet }}</div>
+                                    {% if resolus[challenge.id] ?? false %}
+                                        <div class="cd-status-ok" data-ctf-target="status-{{ challenge.id }}">✓ Résolu</div>
+                                    {% else %}
+                                        <div class="cd-form-inline" style="margin-top:.4rem;">
+                                            <input type="text" class="cd-input" style="width:min(280px, 60vw);"
+                                                   placeholder="CYBERDOJO{...}" aria-label="Flag pour {{ challenge.titre }}"
+                                                   data-ctf-target="flag-{{ challenge.id }}">
+                                            <button type="button" class="cd-button cd-button-small"
+                                                    data-action="ctf#submit"
+                                                    data-ctf-id-param="{{ challenge.id }}"
+                                                    {% if not participation %}disabled title="Rejoignez la mission"{% endif %}>
+                                                Valider
+                                            </button>
+                                        </div>
+                                        <div class="ctf-js-message" data-ctf-target="message-{{ challenge.id }}"></div>
+                                    {% endif %}
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    <div class="ctf-js-message" data-ctf-target="global"></div>
+                {% else %}
+                    <p>Aucune épreuve assignée à cette mission.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="cd-window">
+            <div class="cd-window-bar"><span class="cd-window-title">opérateurs / équipe</span></div>
+            <div class="cd-window-body">
+                {% if equipe %}
+                    <h3 class="cd-section-title" style="margin-top:0;">{{ equipe.nom }}</h3>
+                    <p class="cd-help">{{ equipe.description }}</p>
+                    {% for membre in equipe.membres %}
+                        <div class="cd-team-row"><span class="cd-prompt">›</span> {{ membre.pseudo }}</div>
+                    {% endfor %}
+                    {% if not equipe.estComplet(ctf) %}
+                        <div class="cd-lock-note">⚠ Une équipe doit comporter au moins 2 personnes pour obtenir un certificat.</div>
+                    {% endif %}
+
+                    {% if estCapitaine and inviteForm %}
+                        <h3 class="cd-section-title">Inviter un agent externe</h3>
+                        {{ form_start(inviteForm, {'action': path('app_ctf_invite', {slug: ctf.slug}), 'attr': {'class': 'cd-form'}}) }}
+                            <input type="hidden" name="_token" value="{{ csrfInvite }}">
+                            {{ form_row(inviteForm.email, {'label_attr': {'class': 'cd-label'}, 'attr': {'class': 'cd-input'}}) }}
+                            {{ form_errors(inviteForm) }}
+                            <button type="submit" class="cd-button cd-button-cyan">Envoyer l’invitation</button>
+                        {{ form_end(inviteForm) }}
+                        <p class="cd-help">L’invitation ne donne accès qu’à cette CTF. La personne pourra aussi créer un compte membre.</p>
+                    {% endif %}
+                {% else %}
+                    <p class="cd-help">{{ ctf.estEquipe() ? 'Créez une équipe pour inviter vos coéquipiers.' : 'Mission en solo : aucune équipe requise.' }}</p>
+                {% endif %}
+                {% if invitations is defined and invitations %}
+                    <h3 class="cd-section-title">Invitations envoyées</h3>
+                    {% for invitation in invitations %}
+                        {% set lien = url('app_invitation_accept', {token: invitation.token}) %}
+                        {% set envoi = invitation.statutEnvoi %}
+                        <div class="cd-team-row" style="align-items:flex-start;">
+                            <span class="cd-index">{{ cd_icon('mail') }}</span>
+                            <div class="cd-list-main">
+                                <strong>{{ invitation.email }}</strong> — {{ invitation.statut.libelle }}
+                                <div class="cd-help">
+                                    Envoi :
+                                    {% if envoi == 'envoye' %}
+                                        ✓ Envoyé{% if invitation.envoyeLe %} le {{ invitation.envoyeLe|date('d/m/Y H:i') }}{% endif %}
+                                    {% elseif envoi == 'echec' %}
+                                        ✗ Échec
+                                    {% else %}
+                                        ⌁ Non envoyé
+                                    {% endif %}
+                                    · {{ invitation.tentativesEnvoi }} tentative(s)
+                                    · Expire le {{ invitation.expireLe|date('d/m/Y H:i') }}
+                                </div>
+                                {% if invitation.dernierErreur %}
+                                    <div class="cd-alert cd-alert-error">Erreur EmailJS : {{ invitation.dernierErreur }}</div>
+                                {% endif %}
+                                <div class="cd-help">Lien d’acceptation : <code>{{ lien }}</code></div>
+                                <a class="cd-button cd-button-small" href="{{ lien }}" target="_blank" rel="noopener">Ouvrir le lien</a>
+                                {% if estCapitaine and csrfInvitation[invitation.id] is defined %}
+                                    {% if invitation.statut.value == 'en_attente' %}
+                                        <form method="post" action="{{ path('app_ctf_resend', {slug: ctf.slug, id: invitation.id}) }}" class="cd-form-inline">
+                                            <input type="hidden" name="_token" value="{{ csrfInvitation[invitation.id].renvoyer }}">
+                                            <button type="submit" class="cd-button cd-button-small">Renvoyer</button>
+                                        </form>
+                                    {% endif %}
+                                    {% if invitation.statut.value != 'annulee' and invitation.statut.value != 'acceptee' %}
+                                        <form method="post" action="{{ path('app_ctf_revoke', {slug: ctf.slug, id: invitation.id}) }}" class="cd-form-inline">
+                                            <input type="hidden" name="_token" value="{{ csrfInvitation[invitation.id].revoquer }}">
+                                            <button type="submit" class="cd-button cd-button-small">Révoquer</button>
+                                        </form>
+                                    {% endif %}
+                                {% endif %}
+                            </div>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

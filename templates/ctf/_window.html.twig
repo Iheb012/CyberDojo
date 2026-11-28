@@ -1,0 +1,35 @@
+{# Fenêtre réutilisable du bureau CTF.
+   Utilisation : {% embed 'ctf/_window.html.twig' with { id: 'cours', title: 'Mes cours', icon: 'book' } %}
+                     {% block window_content %}...{% endblock %}
+                 {% endembed %} #}
+{% set windowId = id|default('window') %}
+{% set windowTitle = title|default('Application') %}
+{% set windowIcon = icon|default('terminal') %}
+{% set isOpen = open|default(false) %}
+
+<section class="cd-window cd-desk-window{{ isOpen ? ' is-open is-active' : '' }}"
+         id="cd-window-{{ windowId }}"
+         data-desktop-target="window"
+         data-desktop-window-id="{{ windowId }}"
+         data-desktop-window-title="{{ windowTitle }}"
+         aria-labelledby="cd-window-title-{{ windowId }}"
+         tabindex="-1"
+         {% if not isOpen %}hidden{% endif %}>
+    <div class="cd-window-bar cd-desk-window-bar">
+        <div class="cd-win-controls" role="group" aria-label="Contrôles de la fenêtre {{ windowTitle }}">
+            <button type="button" class="cd-dot cd-win-control" data-action="desktop#minimize"
+                    aria-label="Réduire {{ windowTitle }}" title="Réduire"></button>
+            <button type="button" class="cd-dot cd-win-control" data-action="desktop#maximize"
+                    aria-label="Agrandir {{ windowTitle }}" aria-pressed="false" title="Agrandir"></button>
+            <button type="button" class="cd-dot cd-win-control" data-action="desktop#close"
+                    aria-label="Fermer {{ windowTitle }}" title="Fermer"></button>
+        </div>
+        <span class="cd-window-title cd-desk-window-title" id="cd-window-title-{{ windowId }}">
+            {{ cd_icon(windowIcon) }} {{ windowTitle }}
+        </span>
+        <span class="cd-window-led" aria-hidden="true"></span>
+    </div>
+    <div class="cd-window-body cd-desk-window-body">
+        {% block window_content %}{% endblock %}
+    </div>
+</section>
