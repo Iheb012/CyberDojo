@@ -3,4 +3,8 @@ framework:
         flag_submission:
             policy: 'sliding_window'
             limit: 5
+<<<<<<< HEAD
             interval: '1 minute'
+=======
+            interval: '1 minute'
+>>>>>>> origin/feature/challange

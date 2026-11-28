@@ -1,11 +1,17 @@
 <?php
 
+<<<<<<< HEAD
 declare(strict_types=1);
 
 namespace App\Repository;
 
 use App\Entity\Challenge;
 use App\Enum\Difficulty;
+=======
+namespace App\Repository;
+
+use App\Entity\Challenge;
+>>>>>>> origin/feature/challange
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -16,6 +22,7 @@ class ChallengeRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, Challenge::class);
     }
+<<<<<<< HEAD
 
     /**
      * @return list<Challenge>
@@ -73,3 +80,6 @@ class ChallengeRepository extends ServiceEntityRepository
         return addcslashes($value, '%_\\');
     }
 }
+=======
+}
+>>>>>>> origin/feature/challange

@@ -30,10 +30,13 @@ doctrine:
 when@test:
     doctrine:
         dbal:
+<<<<<<< HEAD
             url: '%env(resolve:DATABASE_URL)%'
             driver: 'pdo_mysql'
             server_version: '10.4.32-MariaDB'
             charset: utf8mb4dbal:
+=======
+>>>>>>> origin/feature/challange
             # "TEST_TOKEN" is typically set by ParaTest
             dbname_suffix: '_test%env(default::TEST_TOKEN)%'
 

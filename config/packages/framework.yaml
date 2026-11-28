@@ -2,10 +2,15 @@
 framework:
     secret: '%env(APP_SECRET)%'
 
+<<<<<<< HEAD
     session:
         cookie_httponly: true
         cookie_samesite: lax
         cookie_secure: auto
+=======
+    # Note that the session will be started ONLY if you read or write from it.
+    session: true
+>>>>>>> origin/feature/challange
 
     #esi: true
     #fragments: true

@@ -18,6 +18,9 @@
 /public/assets/
 /assets/vendor/
 ###< symfony/asset-mapper ###
+<<<<<<< HEAD
 .env
 .env.local
 .env.*.local
+=======
+>>>>>>> origin/feature/challange

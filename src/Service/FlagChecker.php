@@ -1,5 +1,6 @@
 <?php
 
+<<<<<<< HEAD
 declare(strict_types=1);
 
 namespace App\Service;
@@ -128,3 +129,22 @@ final class FlagChecker
         $this->em->lock($challenge, LockMode::PESSIMISTIC_WRITE);
     }
 }
+=======
+namespace App\Service;
+
+use App\Entity\Challenge;
+
+final class FlagChecker
+{
+    /** Flags are stored hashed, never in clear text. */
+    public function hash(string $flag): string
+    {
+        return password_hash($flag, PASSWORD_DEFAULT);
+    }
+
+    public function check(Challenge $challenge, string $submitted): bool
+    {
+        return password_verify(trim($submitted), $challenge->getFlagHash());
+    }
+}
+>>>>>>> origin/feature/challange
