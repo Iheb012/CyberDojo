@@ -1,0 +1,65 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Succès &amp; Badges — CyberDojo{% endblock %}
+
+{% block body %}
+<section class="cd-hero">
+    <div>
+        <h1>Succès, Ceintures &amp; Badges</h1>
+        <p class="cd-subtitle">{{ solved }} / {{ total }} challenges résolus{% if rank %} · Classement #{{ rank }}{% endif %}</p>
+    </div>
+</section>
+
+<div class="cd-card" style="margin-bottom: 1.5rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.65rem;">
+        <h2 style="margin: 0; font-size: 1.1rem;">Ta ceinture actuelle</h2>
+        <strong class="cd-mono" style="color: var(--cyan);">{{ points }} pts</strong>
+    </div>
+    {% include '_belt.html.twig' with { belt: belt } %}
+</div>
+
+<h2 style="font-size: 1.15rem; margin-bottom: 1rem;">Catalogue des badges</h2>
+
+{% if badges is empty %}
+    <div class="cd-card">
+        <p class="cd-subtitle" style="margin-bottom: 0;">Aucun badge configuré pour le moment.</p>
+    </div>
+{% else %}
+    {% set datesByBadge = {} %}
+    {% for link in ownedLinks %}
+        {% set datesByBadge = datesByBadge|merge({ ('b' ~ link.badge.id): link.obtenuLe }) %}
+    {% endfor %}
+    <div class="cd-grid">
+        {% for badge in badges %}
+            {% set unlocked = badge.id in ownedIds %}
+            {% set badgeKey = 'b' ~ badge.id %}
+            <article class="cd-card cd-badge-card {{ unlocked ? 'cd-card-solved' : 'is-locked' }}">
+                <div class="cd-badge-icon">
+                    {% if badge.image %}
+                        <img src="{{ asset(badge.image) }}" alt="{{ badge.nom }}">
+                    {% else %}
+                        <span class="cd-mono" style="color: var(--cyan); font-weight: 700;">{{ badge.nom|slice(0, 2)|upper }}</span>
+                    {% endif %}
+                </div>
+                <div>
+                    <div class="cd-badges-row" style="margin-bottom: 0.25rem;">
+                        <strong>{{ badge.nom }}</strong>
+                        {% if unlocked %}
+                            <span class="cd-tag cd-tag-facile">Obtenu</span>
+                        {% else %}
+                            <span class="cd-tag">Verrouillé</span>
+                        {% endif %}
+                    </div>
+                    <p class="cd-subtitle" style="font-size: 0.88rem; margin: 0 0 0.35rem;">{{ badge.description }}</p>
+                    <div class="cd-subtitle" style="font-size: 0.78rem;">
+                        {{ badge.conditionLabel() }}
+                        {% if unlocked and datesByBadge[badgeKey] is defined %}
+                            · {{ datesByBadge[badgeKey]|date('d/m/Y') }}
+                        {% endif %}
+                    </div>
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+{% endif %}
+{% endblock %}

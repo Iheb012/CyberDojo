@@ -1,0 +1,61 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ challenge.titre }} — Admin CyberDojo{% endblock %}
+
+{% block body %}
+{% include 'admin/_nav.html.twig' %}
+
+<section class="cd-hero">
+    <div>
+        <div class="cd-badges-row" style="margin-bottom: 0.6rem;">
+            <span class="cd-tag">{{ challenge.categorie }}</span>
+            <span class="cd-tag cd-tag-{{ challenge.difficulte.value }}">{{ challenge.difficulte.label }}</span>
+            <span class="cd-tag cd-tag-cyan">{{ challenge.points }} pts</span>
+            {% if challenge.actif %}
+                <span class="cd-tag cd-tag-facile">Actif</span>
+            {% else %}
+                <span class="cd-tag">Inactif</span>
+            {% endif %}
+        </div>
+        <h1>{{ challenge.titre }}</h1>
+        <p class="cd-subtitle">{{ challenge.descriptionCourte }}</p>
+    </div>
+    <div style="display:flex; gap:0.5rem;">
+        <a class="cd-btn cd-btn-primary" href="{{ path('admin_challenge_edit', {id: challenge.id}) }}">Modifier</a>
+        <a class="cd-btn cd-btn-ghost" href="{{ path('admin_challenge_index') }}">Retour</a>
+    </div>
+</section>
+
+<div class="cd-card" style="margin-bottom: 1.25rem;">
+    <h2 style="margin-top: 0; font-size: 1.1rem;">Énoncé</h2>
+    <div style="white-space: pre-wrap;">{{ challenge.enonce }}</div>
+    {% if challenge.prerequis %}
+        <p class="cd-subtitle" style="margin-top: 1rem; margin-bottom: 0;">
+            Prérequis : <a href="{{ path('admin_challenge_show', {id: challenge.prerequis.id}) }}">{{ challenge.prerequis.titre }}</a>
+        </p>
+    {% endif %}
+    {% if challenge.fichier %}
+        <p class="cd-subtitle" style="margin-top: 0.75rem; margin-bottom: 0;">
+            Pièce jointe : <span class="cd-mono">{{ challenge.fichierNomOriginal|default(challenge.fichier) }}</span>
+        </p>
+    {% endif %}
+</div>
+
+<div class="cd-card" style="margin-bottom: 1.25rem;">
+    <h2 style="margin-top: 0; font-size: 1.1rem;">Indice ({{ challenge.coutIndice }} pts)</h2>
+    {% if challenge.hasIndice %}
+        <div style="white-space: pre-wrap;">{{ challenge.indice }}</div>
+    {% else %}
+        <p class="cd-subtitle" style="margin-bottom: 0;">Aucun indice configuré.</p>
+    {% endif %}
+</div>
+
+<div class="cd-card">
+    <h2 style="margin-top: 0; font-size: 1.1rem;">Solution / Walkthrough (Admin uniquement)</h2>
+    {% if challenge.solution %}
+        <div style="white-space: pre-wrap;">{{ challenge.solution }}</div>
+    {% else %}
+        <p class="cd-subtitle" style="margin-bottom: 0;">Aucun walkthrough renseigné pour ce challenge.</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,8 @@
+{% set currentRoute = app.request.attributes.get('_route') %}
+<nav class="cd-admin-nav" aria-label="Administration Module B">
+    <a href="{{ path('admin_dashboard') }}" class="{{ currentRoute == 'admin_dashboard' ? 'is-active' : '' }}">Tableau de bord</a>
+    <a href="{{ path('admin_challenge_index') }}" class="{{ currentRoute starts with 'admin_challenge_' ? 'is-active' : '' }}">Challenges</a>
+    <a href="{{ path('admin_badge_index') }}" class="{{ currentRoute starts with 'admin_badge_' ? 'is-active' : '' }}">Badges</a>
+    <a href="{{ path('admin_submission_index') }}" class="{{ currentRoute starts with 'admin_submission_' ? 'is-active' : '' }}">Soumissions</a>
+    <a href="{{ path('admin_weekly_index') }}" class="{{ currentRoute starts with 'admin_weekly_' ? 'is-active' : '' }}">Défi de la semaine</a>
+</nav>

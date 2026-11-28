@@ -1,0 +1,86 @@
+{% extends 'base.html.twig' %}
+{% form_theme form 'form/cyber_theme.html.twig' %}
+
+{% block title %}Admin Soumissions — CyberDojo{% endblock %}
+
+{% block body %}
+{% include 'admin/_nav.html.twig' %}
+
+<section class="cd-hero">
+    <div>
+        <h1>Modération des soumissions</h1>
+        <p class="cd-subtitle">Les flags incorrects sont affichés échappés (protection XSS). Aucun flag correct n'est stocké en clair.</p>
+    </div>
+</section>
+
+{{ form_start(form, {attr: {class: 'cd-card cd-filters'}}) }}
+    {{ form_row(form.pseudo) }}
+    {{ form_row(form.challenge) }}
+    <div style="display:flex; gap:0.5rem;">
+        <button class="cd-btn cd-btn-primary" type="submit">Filtrer</button>
+        <a class="cd-btn cd-btn-ghost" href="{{ path('admin_submission_index') }}">Reset</a>
+    </div>
+{{ form_end(form) }}
+
+<div class="cd-card">
+    {% if submissions is empty %}
+        <p class="cd-subtitle" style="margin-bottom: 0;">Aucune soumission trouvée.</p>
+    {% else %}
+        <div class="cd-table-wrap">
+            <table class="cd-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Joueur</th>
+                        <th>Challenge</th>
+                        <th>Résultat</th>
+                        <th>Flag saisi (si incorrect)</th>
+                        <th>Points</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in submissions %}
+                        <tr>
+                            <td class="cd-mono" style="font-size: 0.82rem;">{{ item.creeeLe|date('d/m/Y H:i') }}</td>
+                            <td><strong>{{ item.utilisateur.pseudo }}</strong></td>
+                            <td>{{ item.challenge.titre }}</td>
+                            <td>
+                                {% if item.annulee %}
+                                    <span class="cd-tag">Annulée</span>
+                                {% elseif item.isCorrecte %}
+                                    <span class="cd-tag cd-tag-facile">Correcte</span>
+                                {% else %}
+                                    <span class="cd-tag cd-tag-difficile">Incorrecte</span>
+                                {% endif %}
+                            </td>
+                            <td class="cd-mono" style="font-size: 0.82rem;">
+                                {% if not item.isCorrecte and item.flagIncorrect is not null %}
+                                    {{ item.flagIncorrect }}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                            <td class="cd-mono">{{ item.pointsAttribues }}</td>
+                            <td>
+                                <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                                    {% if item.isCorrecte and not item.annulee %}
+                                        <form method="post" action="{{ path('admin_submission_revoke', {id: item.id}) }}" onsubmit="return confirm('Annuler cette résolution et retirer les points ?');">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('revoke' ~ item.id) }}">
+                                            <button class="cd-btn cd-btn-amber cd-btn-sm" type="submit">Révoquer</button>
+                                        </form>
+                                    {% endif %}
+                                    <form method="post" action="{{ path('admin_submission_delete', {id: item.id}) }}" onsubmit="return confirm('Supprimer cette soumission ?');">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('delete-submission' ~ item.id) }}">
+                                        <button class="cd-btn cd-btn-danger cd-btn-sm" type="submit">Supprimer</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

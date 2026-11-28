@@ -1,0 +1,25 @@
+{% extends 'base.html.twig' %}
+{% form_theme form 'form/cyber_theme.html.twig' %}
+
+{% block title %}Nouveau défi de la semaine — Admin CyberDojo{% endblock %}
+
+{% block body %}
+{% include 'admin/_nav.html.twig' %}
+
+<section class="cd-hero">
+    <div>
+        <h1>Programmer un défi de la semaine</h1>
+    </div>
+    <a class="cd-btn cd-btn-ghost" href="{{ path('admin_weekly_index') }}">Retour</a>
+</section>
+
+<div class="cd-card" style="max-width: 560px;">
+    {{ form_start(form) }}
+        {{ form_errors(form) }}
+        {{ form_row(form.challenge) }}
+        {{ form_row(form.debut) }}
+        {{ form_row(form.fin) }}
+        <button class="cd-btn cd-btn-primary" type="submit">Enregistrer</button>
+    {{ form_end(form) }}
+</div>
+{% endblock %}

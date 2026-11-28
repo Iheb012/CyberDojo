@@ -1,0 +1,107 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Challenges — CyberDojo{% endblock %}
+
+{% block body %}
+<section class="cd-hero">
+    <div>
+        <h1>Challenges</h1>
+        <p class="cd-subtitle">{{ solvedTotal }} / {{ activeTotal }} résolus ({{ progress }} %){% if rank %} · Rang #{{ rank }}{% endif %}</p>
+    </div>
+    <div style="min-width: 280px; flex: 0 1 360px;">
+        <div class="cd-card" style="padding: 0.9rem 1.1rem;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:0.4rem;">
+                <span class="cd-subtitle">Score total</span>
+                <strong class="cd-mono" style="color: var(--cyan);">{{ points }} pts</strong>
+            </div>
+            {% include '_belt.html.twig' with { belt: belt(points) } %}
+        </div>
+    </div>
+</section>
+
+{% if weekly %}
+    {% set wc = weekly.challenge %}
+    <div class="cd-card cd-card-weekly" style="margin-bottom: 1.5rem; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:1rem;">
+        <div>
+            <span class="cd-tag cd-tag-weekly">Défi de la semaine · +50 %</span>
+            <strong style="margin-left: 0.5rem;">{{ wc.titre }}</strong>
+            <span class="cd-subtitle" style="margin-left: 0.5rem;">({{ (wc.points * 1.5)|round }} pts jusqu'au {{ weekly.fin|date('d/m H:i') }})</span>
+        </div>
+        <a class="cd-btn cd-btn-amber cd-btn-sm" href="{{ path('app_challenge_show', {slug: wc.slug}) }}">Ouvrir</a>
+    </div>
+{% endif %}
+
+<form class="cd-card cd-filters" method="get" action="{{ path('app_challenge_index') }}">
+    <div>
+        <label class="cd-label" for="filter-q">Recherche</label>
+        <input class="cd-input" id="filter-q" type="search" name="q" value="{{ filters.q }}" placeholder="Mot-clé dans le titre...">
+    </div>
+    <div>
+        <label class="cd-label" for="filter-cat">Catégorie</label>
+        <select class="cd-input" id="filter-cat" name="categorie">
+            <option value="">Toutes</option>
+            {% for cat in categories %}
+                <option value="{{ cat }}" {{ filters.categorie == cat ? 'selected' : '' }}>{{ cat }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label class="cd-label" for="filter-diff">Difficulté</label>
+        <select class="cd-input" id="filter-diff" name="difficulte">
+            <option value="">Toutes</option>
+            <option value="facile" {{ filters.difficulte == 'facile' ? 'selected' : '' }}>Facile</option>
+            <option value="moyen" {{ filters.difficulte == 'moyen' ? 'selected' : '' }}>Moyen</option>
+            <option value="difficile" {{ filters.difficulte == 'difficile' ? 'selected' : '' }}>Difficile</option>
+        </select>
+    </div>
+    <div>
+        <label class="cd-label" for="filter-statut">Statut</label>
+        <select class="cd-input" id="filter-statut" name="statut">
+            <option value="tous" {{ filters.statut == 'tous' ? 'selected' : '' }}>Tous</option>
+            <option value="disponibles" {{ filters.statut == 'disponibles' ? 'selected' : '' }}>À résoudre</option>
+            <option value="resolus" {{ filters.statut == 'resolus' ? 'selected' : '' }}>Résolus</option>
+        </select>
+    </div>
+    <div style="display:flex; gap:0.5rem;">
+        <button class="cd-btn cd-btn-primary" type="submit">Filtrer</button>
+        <a class="cd-btn cd-btn-ghost" href="{{ path('app_challenge_index') }}">Reset</a>
+    </div>
+</form>
+
+{% if challenges is empty %}
+    <div class="cd-card">
+        <p class="cd-subtitle">Aucun challenge ne correspond à ces filtres.</p>
+    </div>
+{% else %}
+    <div class="cd-grid">
+        {% for challenge in challenges %}
+            {% set isSolved = challenge.id in solvedIds %}
+            {% set isWeekly = weekly and weekly.challenge.id == challenge.id %}
+            <article class="cd-card {{ isSolved ? 'cd-card-solved' : '' }} {{ isWeekly ? 'cd-card-weekly' : '' }}" style="display:flex; flex-direction:column; justify-content:space-between; gap:1rem;">
+                <div>
+                    <div class="cd-badges-row" style="margin-bottom: 0.65rem;">
+                        <span class="cd-tag">{{ challenge.categorie }}</span>
+                        <span class="cd-tag cd-tag-{{ challenge.difficulte.value }}">{{ challenge.difficulte.label }}</span>
+                        {% if isWeekly %}
+                            <span class="cd-tag cd-tag-weekly">+50 %</span>
+                        {% endif %}
+                        {% if isSolved %}
+                            <span class="cd-tag cd-tag-facile">Résolu</span>
+                        {% endif %}
+                    </div>
+                    <h2 style="margin: 0 0 0.35rem; font-size: 1.15rem;">{{ challenge.titre }}</h2>
+                    <p class="cd-subtitle" style="font-size: 0.92rem;">{{ challenge.descriptionCourte }}</p>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+                    <span class="cd-mono" style="color: var(--cyan); font-weight:600;">
+                        {{ isWeekly ? (challenge.points * 1.5)|round : challenge.points }} pts
+                    </span>
+                    <a class="cd-btn cd-btn-ghost cd-btn-sm" href="{{ path('app_challenge_show', {slug: challenge.slug}) }}">
+                        {{ isSolved ? 'Revoir' : 'Résoudre' }}
+                    </a>
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+{% endif %}
+{% endblock %}

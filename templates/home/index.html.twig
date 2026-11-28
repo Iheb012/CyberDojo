@@ -1,0 +1,65 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}CyberDojo — Challenges CTF{% endblock %}
+
+{% block body %}
+<section class="cd-hero">
+    <div>
+        <span class="cd-tag cd-tag-cyan">Module B · Challenges &amp; Ludification</span>
+        <h1>Apprends la cybersécurité par la pratique</h1>
+        <p class="cd-subtitle">Résous des épreuves CTF, gagne des points, débloque des badges et progresse de la ceinture blanche à la ceinture noire.</p>
+    </div>
+    <div class="cd-badges-row">
+        {% if app.user %}
+            <a class="cd-btn cd-btn-primary" href="{{ path('app_challenge_index') }}">Accéder aux challenges</a>
+        {% else %}
+            <a class="cd-btn cd-btn-primary" href="{{ path('app_login') }}">Se connecter</a>
+            <a class="cd-btn cd-btn-ghost" href="{{ path('app_register') }}">Créer un compte</a>
+        {% endif %}
+        <a class="cd-btn cd-btn-ghost" href="{{ path('app_scoreboard') }}">Voir le scoreboard</a>
+    </div>
+</section>
+
+<div class="cd-grid-stats">
+    <div class="cd-card">
+        <div class="cd-stat-lbl">Challenges actifs</div>
+        <div class="cd-stat-val">{{ activeCount }}</div>
+    </div>
+    <div class="cd-card">
+        <div class="cd-stat-lbl">Ceintures</div>
+        <div class="cd-stat-val">6 paliers</div>
+        <div class="cd-subtitle">Blanche → Noire (1 500 pts)</div>
+    </div>
+    <div class="cd-card">
+        <div class="cd-stat-lbl">Protection</div>
+        <div class="cd-stat-val">5 essais / min</div>
+        <div class="cd-subtitle">Flags hachés &amp; jetons CSRF</div>
+    </div>
+</div>
+
+{% if weekly %}
+    {% set c = weekly.challenge %}
+    <section class="cd-card cd-card-weekly" aria-label="Défi de la semaine">
+        <div class="cd-hero" style="margin-bottom: 0.75rem;">
+            <div>
+                <div class="cd-badges-row" style="margin-bottom: 0.5rem;">
+                    <span class="cd-tag cd-tag-weekly">Défi de la semaine · +50 %</span>
+                    <span class="cd-tag">{{ c.categorie }}</span>
+                    <span class="cd-tag cd-tag-{{ c.difficulte.value }}">{{ c.difficulte.label }}</span>
+                </div>
+                <h2 style="margin: 0 0 0.35rem;">{{ c.titre }}</h2>
+                <p class="cd-subtitle">{{ c.descriptionCourte }}</p>
+            </div>
+            <div style="text-align: right;">
+                <div class="cd-stat-val">{{ (c.points * 1.5)|round }} pts</div>
+                <div class="cd-subtitle">Jusqu'au {{ weekly.fin|date('d/m/Y H:i') }}</div>
+            </div>
+        </div>
+        {% if app.user %}
+            <a class="cd-btn cd-btn-amber" href="{{ path('app_challenge_show', {slug: c.slug}) }}">Relever le défi</a>
+        {% else %}
+            <a class="cd-btn cd-btn-amber" href="{{ path('app_login') }}">Se connecter pour participer</a>
+        {% endif %}
+    </section>
+{% endif %}
+{% endblock %}

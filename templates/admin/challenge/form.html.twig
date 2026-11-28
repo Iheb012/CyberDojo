@@ -1,0 +1,46 @@
+{% extends 'base.html.twig' %}
+{% form_theme form 'form/cyber_theme.html.twig' %}
+
+{% block title %}{{ title }} — Admin CyberDojo{% endblock %}
+
+{% block body %}
+{% include 'admin/_nav.html.twig' %}
+
+<section class="cd-hero">
+    <div>
+        <h1>{{ title }}</h1>
+        <p class="cd-subtitle">Le flag saisi en clair est haché avec password_hash() et n'est jamais réaffiché.</p>
+    </div>
+    <a class="cd-btn cd-btn-ghost" href="{{ path('admin_challenge_index') }}">Retour</a>
+</section>
+
+<div class="cd-card">
+    {{ form_start(form) }}
+        <div class="row g-3">
+            <div class="col-md-8">{{ form_row(form.titre) }}</div>
+            <div class="col-md-4">{{ form_row(form.categorie) }}</div>
+            <div class="col-md-4">{{ form_row(form.difficulte) }}</div>
+            <div class="col-md-4">{{ form_row(form.points) }}</div>
+            <div class="col-md-4">{{ form_row(form.coutIndice) }}</div>
+            <div class="col-12">{{ form_row(form.descriptionCourte) }}</div>
+            <div class="col-12">{{ form_row(form.enonce) }}</div>
+            <div class="col-md-6">{{ form_row(form.plainFlag) }}</div>
+            <div class="col-md-6">
+                {{ form_row(form.pieceJointe) }}
+                {% if challenge.fichierNomOriginal %}
+                    <p class="cd-subtitle" style="font-size: 0.82rem; margin-top: -0.5rem;">Fichier actuel : {{ challenge.fichierNomOriginal }}</p>
+                {% endif %}
+            </div>
+            <div class="col-12">{{ form_row(form.indice) }}</div>
+            <div class="col-12">{{ form_row(form.solution) }}</div>
+            <div class="col-md-3">{{ form_row(form.salle) }}</div>
+            <div class="col-md-3">{{ form_row(form.typeObjet) }}</div>
+            <div class="col-md-2">{{ form_row(form.posX) }}</div>
+            <div class="col-md-2">{{ form_row(form.posY) }}</div>
+            <div class="col-md-2">{{ form_row(form.prerequis) }}</div>
+            <div class="col-12">{{ form_row(form.actif) }}</div>
+        </div>
+        <button class="cd-btn cd-btn-primary" type="submit">Enregistrer</button>
+    {{ form_end(form) }}
+</div>
+{% endblock %}

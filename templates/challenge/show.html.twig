@@ -1,0 +1,139 @@
+{% extends 'base.html.twig' %}
+{% form_theme form 'form/cyber_theme.html.twig' %}
+
+{% block title %}{{ challenge.titre }} — CyberDojo{% endblock %}
+
+{% block body %}
+<div style="margin-bottom: 1rem;">
+    <a class="cd-btn cd-btn-ghost cd-btn-sm" href="{{ path('app_challenge_index') }}">← Retour aux challenges</a>
+</div>
+
+<section class="cd-hero">
+    <div>
+        <div class="cd-badges-row" style="margin-bottom: 0.6rem;">
+            <span class="cd-tag">{{ challenge.categorie }}</span>
+            <span class="cd-tag cd-tag-{{ challenge.difficulte.value }}">{{ challenge.difficulte.label }}</span>
+            {% if weekly %}
+                <span class="cd-tag cd-tag-weekly">Défi de la semaine · +50 %</span>
+            {% endif %}
+            {% if solved %}
+                <span class="cd-tag cd-tag-facile">Résolu</span>
+            {% endif %}
+            {% if challenge.salle %}
+                <span class="cd-tag cd-tag-cyan">Salle : {{ challenge.salle }}{% if challenge.typeObjet %} ({{ challenge.typeObjet }}){% endif %}</span>
+            {% endif %}
+        </div>
+        <h1>{{ challenge.titre }}</h1>
+        <p class="cd-subtitle">{{ challenge.descriptionCourte }}</p>
+    </div>
+    <div class="cd-card" style="min-width: 210px; text-align:right;">
+        <div class="cd-stat-lbl">Récompense</div>
+        <div class="cd-stat-val">{{ awardedPoints }} pts</div>
+        {% if hintUnlocked and awardedPoints < basePoints %}
+            <div class="cd-subtitle">Base {{ basePoints }} pts (indice déduit)</div>
+        {% endif %}
+    </div>
+</section>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <article class="cd-card" style="margin-bottom: 1.25rem;">
+            <h2 style="margin-top: 0; font-size: 1.15rem;">Énoncé</h2>
+            <div style="white-space: pre-wrap;">{{ challenge.enonce }}</div>
+
+            {% if challenge.prerequis %}
+                <p class="cd-subtitle" style="margin-top: 1rem; margin-bottom: 0;">
+                    Prérequis jeu 2D : <a href="{{ path('app_challenge_show', {slug: challenge.prerequis.slug}) }}">{{ challenge.prerequis.titre }}</a>
+                </p>
+            {% endif %}
+
+            {% if challenge.fichier %}
+                <div style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border);">
+                    <a class="cd-btn cd-btn-ghost" href="{{ path('app_challenge_file', {slug: challenge.slug}) }}">
+                        Télécharger : {{ challenge.fichierNomOriginal|default('piece-jointe') }}
+                    </a>
+                </div>
+            {% endif %}
+
+            {% if challenge.slug == 'chess-ctf-beat-the-ai' %}
+                <div style="margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0.75rem;">
+                    <span class="cd-subtitle">Laboratoire interactif hébergé dans CyberDojo :</span>
+                    <a class="cd-btn cd-btn-primary" href="{{ path('app_chess_lab') }}">Ouvrir l'échiquier (Chess CTF)</a>
+                </div>
+            {% endif %}
+        </article>
+
+        {% if challenge.hasIndice %}
+            <section class="cd-card" style="margin-bottom: 1.25rem;">
+                <h2 style="margin-top: 0; font-size: 1.1rem;">Indice</h2>
+                {% if hintUnlocked %}
+                    <div class="cd-flash cd-flash-success" style="margin-bottom: 0; white-space: pre-wrap;">{{ hint }}</div>
+                {% else %}
+                    <p class="cd-subtitle">
+                        Débloquer cet indice réduit la récompense de ce challenge de <strong class="cd-mono">{{ challenge.coutIndice }} pts</strong> (facturé une seule fois à la résolution).
+                    </p>
+                    {% if not solved %}
+                        <form method="post" action="{{ path('app_challenge_hint', {slug: challenge.slug}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('hint' ~ challenge.id) }}">
+                            <button class="cd-btn cd-btn-amber" type="submit">Débloquer l'indice (-{{ challenge.coutIndice }} pts)</button>
+                        </form>
+                    {% endif %}
+                {% endif %}
+            </section>
+        {% endif %}
+
+        <section class="cd-card">
+            <h2 style="margin-top: 0; font-size: 1.1rem;">Soumettre un flag</h2>
+            {{ form_start(form) }}
+                {{ form_errors(form) }}
+                {{ form_row(form.flag) }}
+                <button class="cd-btn cd-btn-primary" type="submit">Valider le flag</button>
+            {{ form_end(form) }}
+        </section>
+    </div>
+
+    <div class="col-lg-4">
+        <aside class="cd-card" style="margin-bottom: 1.25rem;">
+            <h2 style="margin-top: 0; font-size: 1.05rem;">Premier sang</h2>
+            {% if firstBlood %}
+                <div style="display:flex; align-items:center; gap:0.65rem;">
+                    {% include '_avatar.html.twig' with { user: firstBlood.utilisateur, color: '#F43F5E' } %}
+                    <div>
+                        <div><strong>{{ firstBlood.utilisateur.pseudo }}</strong> <span class="cd-tag cd-tag-blood">1er sang</span></div>
+                        <div class="cd-subtitle" style="font-size:0.82rem;">{{ firstBlood.obtenuLe|date('d/m/Y H:i') }}</div>
+                    </div>
+                </div>
+            {% else %}
+                <p class="cd-subtitle" style="margin-bottom: 0;">Personne n'a encore résolu ce challenge.</p>
+            {% endif %}
+        </aside>
+
+        <aside class="cd-card">
+            <h2 style="margin-top: 0; font-size: 1.05rem;">Tes dernières tentatives</h2>
+            {% if history is empty %}
+                <p class="cd-subtitle" style="margin-bottom: 0;">Aucune soumission pour le moment.</p>
+            {% else %}
+                <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.6rem;">
+                    {% for item in history %}
+                        <li style="display:flex; justify-content:space-between; align-items:center; font-size: 0.88rem; border-bottom: 1px solid var(--border); padding-bottom: 0.45rem;">
+                            <div>
+                                {% if item.annulee %}
+                                    <span class="cd-tag">Annulée</span>
+                                {% elseif item.isCorrecte %}
+                                    <span class="cd-tag cd-tag-facile">Valide (+{{ item.pointsAttribues }})</span>
+                                {% else %}
+                                    <span class="cd-tag cd-tag-difficile">Incorrect</span>
+                                {% endif %}
+                                {% if not item.isCorrecte and item.flagIncorrect %}
+                                    <div class="cd-mono" style="color: var(--muted); font-size: 0.78rem; margin-top: 0.2rem;">{{ item.flagIncorrect }}</div>
+                                {% endif %}
+                            </div>
+                            <span class="cd-subtitle" style="font-size: 0.78rem;">{{ item.creeeLe|date('d/m H:i') }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </aside>
+    </div>
+</div>
+{% endblock %}

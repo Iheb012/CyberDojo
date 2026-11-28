@@ -1,0 +1,25 @@
+{% extends 'base.html.twig' %}
+{% form_theme registrationForm 'form/cyber_theme.html.twig' %}
+
+{% block title %}Inscription — CyberDojo{% endblock %}
+
+{% block body %}
+<div class="cd-card" style="max-width: 440px; margin: 2rem auto;">
+    <h1 style="margin-top: 0;">Créer un compte</h1>
+    <p class="cd-subtitle" style="margin-bottom: 1.25rem;">Rejoins CyberDojo pour relever les challenges et grimper dans le classement.</p>
+
+    {{ form_start(registrationForm) }}
+        {{ form_errors(registrationForm) }}
+        {{ form_row(registrationForm.email) }}
+        {{ form_row(registrationForm.pseudo) }}
+        {{ form_row(registrationForm.plainPassword.first) }}
+        {{ form_row(registrationForm.plainPassword.second) }}
+
+        <button class="cd-btn cd-btn-primary" type="submit" style="width: 100%;">S'inscrire</button>
+    {{ form_end(registrationForm) }}
+
+    <p class="cd-subtitle" style="margin-top: 1.15rem; text-align: center; font-size: 0.92rem;">
+        Déjà un compte ? <a href="{{ path('app_login') }}">Se connecter</a>
+    </p>
+</div>
+{% endblock %}

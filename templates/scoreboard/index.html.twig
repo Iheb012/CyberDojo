@@ -1,0 +1,95 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Scoreboard — CyberDojo{% endblock %}
+
+{% block body %}
+<section class="cd-hero">
+    <div>
+        <h1>Scoreboard</h1>
+        <p class="cd-subtitle">Classement public individuel (avec ceintures et premiers sangs) et classement par équipe.</p>
+    </div>
+</section>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="cd-card">
+            <h2 style="margin-top: 0; font-size: 1.15rem;">Classement individuel</h2>
+            {% if rows is empty %}
+                <p class="cd-subtitle">Aucun joueur classé pour le moment.</p>
+            {% else %}
+                <div class="cd-table-wrap">
+                    <table class="cd-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Joueur</th>
+                                <th>Ceinture</th>
+                                <th>Résolus</th>
+                                <th>Points</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in rows %}
+                                <tr>
+                                    <td class="cd-mono">#{{ row.rank }}</td>
+                                    <td>
+                                        <div style="display:flex; align-items:center; gap:0.6rem;">
+                                            {% include '_avatar.html.twig' with { user: row.user, color: row.belt.color } %}
+                                            <span><strong>{{ row.user.pseudo }}</strong></span>
+                                            {% if row.firstBlood %}
+                                                <span class="cd-tag cd-tag-blood">Premier sang</span>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span class="cd-tag">
+                                            <i class="cd-belt-dot" style="background: {{ row.belt.color }};"></i>
+                                            {{ row.belt.name }}
+                                        </span>
+                                    </td>
+                                    <td class="cd-mono">{{ row.solves }}</td>
+                                    <td class="cd-mono" style="color: var(--cyan); font-weight: 600;">{{ row.points }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="cd-card">
+            <h2 style="margin-top: 0; font-size: 1.15rem;">Classement par équipe</h2>
+            {% if not teamsAvailable %}
+                <p class="cd-subtitle" style="margin-bottom: 0;">Le module Équipes n'est pas encore activé dans cette instance.</p>
+            {% elseif teams is empty %}
+                <p class="cd-subtitle" style="margin-bottom: 0;">Aucune équipe classée pour le moment.</p>
+            {% else %}
+                <div class="cd-table-wrap">
+                    <table class="cd-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Équipe</th>
+                                <th>Membres</th>
+                                <th>Points</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for team in teams %}
+                                <tr>
+                                    <td class="cd-mono">#{{ team.rank }}</td>
+                                    <td><strong>{{ team.name }}</strong></td>
+                                    <td class="cd-mono">{{ team.members }}</td>
+                                    <td class="cd-mono" style="color: var(--cyan); font-weight: 600;">{{ team.points }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

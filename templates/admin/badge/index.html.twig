@@ -1,0 +1,62 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Admin Badges — CyberDojo{% endblock %}
+
+{% block body %}
+{% include 'admin/_nav.html.twig' %}
+
+<section class="cd-hero">
+    <div>
+        <h1>Gestion des badges</h1>
+        <p class="cd-subtitle">Badges automatiques par seuil de points ou « Premier sang ».</p>
+    </div>
+    <a class="cd-btn cd-btn-primary" href="{{ path('admin_badge_new') }}">+ Nouveau badge</a>
+</section>
+
+<div class="cd-card">
+    {% if badges is empty %}
+        <p class="cd-subtitle" style="margin-bottom: 0;">Aucun badge configuré.</p>
+    {% else %}
+        <div class="cd-table-wrap">
+            <table class="cd-table">
+                <thead>
+                    <tr>
+                        <th>Image</th>
+                        <th>Nom</th>
+                        <th>Condition</th>
+                        <th>Description</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for badge in badges %}
+                        <tr>
+                            <td>
+                                <div class="cd-badge-icon" style="width: 42px; height: 42px;">
+                                    {% if badge.image %}
+                                        <img src="{{ asset(badge.image) }}" alt="{{ badge.nom }}">
+                                    {% else %}
+                                        <span class="cd-mono" style="font-size: 0.78rem; color: var(--cyan);">{{ badge.nom|slice(0, 2)|upper }}</span>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td><strong>{{ badge.nom }}</strong></td>
+                            <td><span class="cd-tag">{{ badge.conditionLabel() }}</span></td>
+                            <td class="cd-subtitle">{{ badge.description }}</td>
+                            <td>
+                                <div style="display:flex; gap:0.45rem;">
+                                    <a class="cd-btn cd-btn-ghost cd-btn-sm" href="{{ path('admin_badge_edit', {id: badge.id}) }}">Modifier</a>
+                                    <form method="post" action="{{ path('admin_badge_delete', {id: badge.id}) }}" onsubmit="return confirm('Supprimer ce badge ?');">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('delete-badge' ~ badge.id) }}">
+                                        <button class="cd-btn cd-btn-danger cd-btn-sm" type="submit">Supprimer</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
