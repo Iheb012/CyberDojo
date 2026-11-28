@@ -1,0 +1,195 @@
+{% extends 'base.html.twig' %}
+
+{% block body %}
+    {% set currentRoute = app.request.attributes.get('_route') %}
+    {% set isCatalogActive = currentRoute in [
+        'app_courses',
+        'app_course_by_category',
+        'app_course_show',
+        'app_module_show',
+        'app_admin_category_new',
+        'app_admin_course_new',
+        'app_admin_module_new',
+        'app_admin_module_edit'
+    ] %}
+    {% set isChallengeActive = currentRoute in ['app_challenges', 'app_module_challenge'] %}
+
+    <div class="terminal-bezel">
+        <div class="terminal-titlebar">
+            <div class="titlebar-left">
+                <svg class="titlebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+                    <rect x="9" y="10" width="6" height="5" rx="1"/>
+                    <path d="M10 10V8.5a2 2 0 0 1 4 0V10"/>
+                </svg>
+                <span>CyberDjo Terminal v1.0</span>
+            </div>
+            <div class="titlebar-controls" aria-hidden="true">
+                <span class="win-btn">_</span>
+                <span class="win-btn">□</span>
+                <span class="win-btn win-btn--close">×</span>
+            </div>
+        </div>
+
+        <div class="terminal-screen">
+            <div class="terminal-grid">
+                {# ---------- Left Navigation Sidebar ---------- #}
+                <aside class="terminal-sidebar">
+                    <div class="sidebar-section-label">Navigation</div>
+
+                    <a href="{{ path('app_courses') }}" class="nav-item {{ isCatalogActive ? 'is-active' : '' }}">
+                        <span class="nav-item-left">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path d="M22 10L12 5 2 10l10 5 10-5z"/>
+                                <path d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5"/>
+                            </svg>
+                            <span>Catalogue</span>
+                        </span>
+                        {% if isCatalogActive %}<span class="nav-chevron">&gt;</span>{% endif %}
+                    </a>
+
+                    {% if app.user and module is defined and module is not null and currentRoute in ['app_module_show', 'app_module_challenge'] %}
+                        <a href="{{ path('app_module_challenge', {'id': module.id}) }}"
+                           id="sidebar-challenge-link"
+                           class="nav-item {{ currentRoute == 'app_module_challenge' ? 'is-active' : '' }}"
+                           style="{{ currentRoute == 'app_module_challenge' ? '' : 'display: none;' }}">
+                            <span class="nav-item-left">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+                                </svg>
+                                <span>Challenge</span>
+                            </span>
+                            {% if currentRoute == 'app_module_challenge' %}<span class="nav-chevron">&gt;</span>{% endif %}
+                        </a>
+                    {% endif %}
+
+                    <div class="sidebar-spacer"></div>
+
+                    {% if app.user %}
+                        <a href="{{ path('app_logout') }}" class="nav-item nav-item--danger">
+                            <span class="nav-item-left">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                    <polyline points="16 17 21 12 16 7"/>
+                                    <line x1="21" y1="12" x2="9" y2="12"/>
+                                </svg>
+                                <span>Déconnexion</span>
+                            </span>
+                        </a>
+                    {% else %}
+                        <a href="{{ path('app_login') }}" class="nav-item">
+                            <span class="nav-item-left">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+                                    <polyline points="10 17 15 12 10 7"/>
+                                    <line x1="15" y1="12" x2="3" y2="12"/>
+                                </svg>
+                                <span>Connexion</span>
+                            </span>
+                        </a>
+                        <a href="{{ path('app_register') }}" class="nav-item">
+                            <span class="nav-item-left">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                                    <circle cx="8.5" cy="7" r="4"/>
+                                    <line x1="20" y1="8" x2="20" y2="14"/>
+                                    <line x1="23" y1="11" x2="17" y2="11"/>
+                                </svg>
+                                <span>S'inscrire</span>
+                            </span>
+                        </a>
+                    {% endif %}
+                </aside>
+
+                {# ---------- Center Main Workspace ---------- #}
+                <main class="terminal-main">
+                    {% block terminal_content %}{% endblock %}
+                </main>
+
+                {# ---------- Right Status HUD ---------- #}
+                <aside class="terminal-hud">
+                    <div class="academy-emblem-wrap">
+                        <svg class="academy-svg" viewBox="0 0 140 110" fill="none" aria-hidden="true">
+                            {# Circuit traces left #}
+                            <path d="M10 35 H35 L43 43" stroke="#00ff88" stroke-width="2" stroke-opacity="0.7"/>
+                            <circle cx="8" cy="35" r="3" fill="#00ff88"/>
+                            <path d="M14 55 H38" stroke="#00ff88" stroke-width="2" stroke-opacity="0.7"/>
+                            <circle cx="12" cy="55" r="3" fill="#00ff88"/>
+                            <path d="M10 75 H35 L43 67" stroke="#00ff88" stroke-width="2" stroke-opacity="0.7"/>
+                            <circle cx="8" cy="75" r="3" fill="#00ff88"/>
+
+                            {# Circuit traces right #}
+                            <path d="M130 35 H105 L97 43" stroke="#00ff88" stroke-width="2" stroke-opacity="0.7"/>
+                            <circle cx="132" cy="35" r="3" fill="#00ff88"/>
+                            <path d="M126 55 H102" stroke="#00ff88" stroke-width="2" stroke-opacity="0.7"/>
+                            <circle cx="128" cy="55" r="3" fill="#00ff88"/>
+                            <path d="M130 75 H105 L97 67" stroke="#00ff88" stroke-width="2" stroke-opacity="0.7"/>
+                            <circle cx="132" cy="75" r="3" fill="#00ff88"/>
+
+                            {# Shield + Lock #}
+                            <path d="M70 12 L42 23 V53 C42 74 54 91 70 98 C86 91 98 74 98 53 V23 L70 12 Z" fill="rgba(0,255,136,0.14)" stroke="#00ff88" stroke-width="3"/>
+                            <rect x="57" y="48" width="26" height="22" rx="3" fill="#00ff88"/>
+                            <path d="M62 48 V41 A8 8 0 0 1 78 41 V48" stroke="#00ff88" stroke-width="3.5" fill="none"/>
+                            <circle cx="70" cy="57" r="3" fill="#040b09"/>
+                            <path d="M70 59 V64" stroke="#040b09" stroke-width="2.5" stroke-linecap="round"/>
+                        </svg>
+                        <h2 class="academy-title">CYBERDJO<br>ACADEMY</h2>
+                    </div>
+
+                    <div class="hud-stats">
+                        <div class="hud-row">
+                            <span class="hud-label">User:</span>
+                            <span class="hud-val">
+                                {% if app.user %}
+                                    {{ app.user.userIdentifier|split('@')|first }}
+                                {% else %}
+                                    Guest_01
+                                {% endif %}
+                            </span>
+                        </div>
+                        {% set userPoints = app.user ? app.user.points : 0 %}
+                        {% set userLevel = app.user ? (1 + (userPoints // 300)) : 0 %}
+                        {% set levelXp = userPoints % 300 %}
+                        {% set xpPct = app.user ? ((levelXp * 100) // 300) : 0 %}
+
+                        <div class="hud-row">
+                            <span class="hud-label">Level:</span>
+                            <span class="hud-val" id="hud-level">{{ userLevel }}</span>
+                        </div>
+                        <div class="hud-row">
+                            <span class="hud-label">Points:</span>
+                            <span class="hud-val">{{ userPoints }} pts</span>
+                        </div>
+                        <div class="hud-row">
+                            <span class="hud-label">XP:</span>
+                            <span class="hud-val" id="hud-xp-text">{{ levelXp }} / 300</span>
+                        </div>
+                        <div class="xp-bar-track">
+                            <div class="xp-bar-fill" id="hud-xp-bar" style="width: {{ xpPct }}%;"></div>
+                        </div>
+
+                        {% if app.user and app.user.attributionBadges is not empty %}
+                            <div class="hud-badges">
+                                {% for attr in app.user.attributionBadges %}
+                                    <span class="hud-badge-pill">🏅 {{ attr.badge.nom }}</span>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="hud-tagline">Learn • Practice • Protect</div>
+                </aside>
+            </div>
+        </div>
+
+        <div class="bezel-footer">
+            <div class="bezel-leds" aria-hidden="true">
+                <span class="led-power"></span>
+                <span class="led-disk"></span>
+            </div>
+            <div class="bezel-emblem">
+                <span>CYBERDJO // CRT-88</span>
+            </div>
+        </div>
+    </div>
+{% endblock %}

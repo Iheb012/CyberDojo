@@ -1,0 +1,144 @@
+{% extends 'terminal_base.html.twig' %}
+
+{% block title %}Accueil — CyberDjo Terminal v1.0{% endblock %}
+
+{% block terminal_content %}
+    {% set displayName = app.user ? (app.user.userIdentifier|split('@')|first) : 'Trainee_01' %}
+
+    <div>
+        <h1 class="welcome-title">
+            Welcome, {{ displayName }} !<span class="cursor-blink" aria-hidden="true"></span>
+        </h1>
+        <p class="welcome-subtitle">
+            {% if app.user %}
+                Session sécurisée active. Accédez à vos ressources de formation et démarrez une nouvelle mission.
+            {% else %}
+                Accédez au catalogue de cybersécurité ou connectez-vous pour enregistrer votre progression XP.
+            {% endif %}
+        </p>
+    </div>
+
+    <section class="mission-box">
+        <svg class="mission-emblem" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <path d="M32 6L10 15v17c0 14.5 9.4 27.5 22 31 12.6-3.5 22-16.5 22-31V15L32 6z" fill="rgba(0, 255, 136, 0.14)" stroke="#00ff88" stroke-width="3"/>
+            <rect x="22" y="29" width="20" height="17" rx="3" fill="#00ff88"/>
+            <path d="M26 29v-5a6 6 0 0 1 12 0v5" stroke="#00ff88" stroke-width="3"/>
+            <circle cx="32" cy="36" r="2.3" fill="#040b09"/>
+            <path d="M32 38v4" stroke="#040b09" stroke-width="2.2" stroke-linecap="round"/>
+        </svg>
+        <div style="flex: 1;">
+            <p class="mission-label">Mission actuelle :</p>
+            <p class="mission-title">Explorer le catalogue CyberDjo</p>
+            <p class="mission-obj">
+                <strong>Objectif :</strong> Maîtriser les modules Web, Crypto et Sécurité des systèmes.
+            </p>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px;">
+                <a href="{{ path('app_courses') }}" class="btn-cyber">Ouvrir le catalogue →</a>
+                {% if not app.user %}
+                    <a href="{{ path('app_login') }}" class="btn-cyber-outline">Se connecter</a>
+                {% endif %}
+            </div>
+        </div>
+    </section>
+
+    <section class="console-block" aria-label="Terminal interactif CyberDjo">
+        <div class="console-output" id="cyber-console-output">
+            <div class="console-line console-cmd">&gt; help</div>
+            <div class="console-line console-muted">Available commands:</div>
+            <div class="console-line">  <span class="console-accent">- learn</span>     : Ouvrir le catalogue des cours</div>
+            <div class="console-line">  <span class="console-accent">- scan</span>      : Lancer un scan de sécurité système</div>
+            <div class="console-line">  <span class="console-accent">- info</span>      : Afficher un conseil cybersécurité</div>
+            <div class="console-line">  <span class="console-accent">- clear</span>     : Effacer le terminal</div>
+        </div>
+
+        <form class="console-input-row" id="cyber-console-form" autocomplete="off">
+            <span class="console-prompt">&gt;</span>
+            <input
+                type="text"
+                id="cyber-console-input"
+                class="console-input"
+                placeholder="Tapez une commande (ex: help, learn, scan, info, clear)..."
+                aria-label="Commande terminal"
+            >
+        </form>
+
+        <div class="console-chips">
+            <button type="button" class="console-chip" data-cmd="help">help</button>
+            <button type="button" class="console-chip" data-cmd="learn">learn</button>
+            <button type="button" class="console-chip" data-cmd="scan">scan</button>
+            <button type="button" class="console-chip" data-cmd="info">info</button>
+            <button type="button" class="console-chip" data-cmd="clear">clear</button>
+        </div>
+    </section>
+
+    <script>
+        (function () {
+            const output = document.getElementById('cyber-console-output');
+            const form = document.getElementById('cyber-console-form');
+            const input = document.getElementById('cyber-console-input');
+            const chips = document.querySelectorAll('.console-chip');
+            if (!output || !form || !input) return;
+
+            const tips = [
+                'Utilisez des mots de passe uniques de 14+ caractères et un gestionnaire dédié.',
+                'Vérifiez toujours le domaine exact avant de saisir vos identifiants (anti-phishing).',
+                'Activez l’authentification multifacteur (MFA) sur tous vos comptes critiques.',
+                'Validez et échappez toutes les entrées utilisateur côté serveur pour bloquer XSS et SQLi.'
+            ];
+
+            function appendLine(text, cls) {
+                const div = document.createElement('div');
+                div.className = 'console-line' + (cls ? ' ' + cls : '');
+                div.textContent = text;
+                output.appendChild(div);
+                output.scrollTop = output.scrollHeight;
+            }
+
+            function runCommand(raw) {
+                const cmd = raw.trim().toLowerCase();
+                if (!cmd) return;
+
+                if (cmd === 'clear') {
+                    output.innerHTML = '';
+                    return;
+                }
+
+                appendLine('> ' + cmd, 'console-cmd');
+
+                if (cmd === 'help') {
+                    appendLine('Available commands:', 'console-muted');
+                    appendLine('  - learn     : Ouvrir le catalogue des cours', 'console-accent');
+                    appendLine('  - scan      : Lancer un scan de sécurité système', 'console-accent');
+                    appendLine('  - info      : Afficher un conseil cybersécurité', 'console-accent');
+                    appendLine('  - clear     : Effacer le terminal', 'console-accent');
+                } else if (cmd === 'learn') {
+                    appendLine('[OK] Redirection vers le catalogue des cours...', 'console-accent');
+                    setTimeout(function () {
+                        window.location.href = '{{ path('app_courses') }}';
+                    }, 350);
+                } else if (cmd === 'scan') {
+                    appendLine('[SCAN] Vérification des protocoles TLS, CSRF et sessions...', 'console-muted');
+                    appendLine('[OK] 0 vulnérabilité critique détectée. Bouclier CyberDjo actif.', 'console-accent');
+                } else if (cmd === 'info') {
+                    const tip = tips[Math.floor(Math.random() * tips.length)];
+                    appendLine('[TIP] ' + tip, 'console-accent');
+                } else {
+                    appendLine('Commande inconnue : "' + cmd + '". Tapez "help".', 'console-muted');
+                }
+            }
+
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                runCommand(input.value);
+                input.value = '';
+            });
+
+            chips.forEach(function (chip) {
+                chip.addEventListener('click', function () {
+                    runCommand(chip.getAttribute('data-cmd') || '');
+                    input.focus();
+                });
+            });
+        })();
+    </script>
+{% endblock %}

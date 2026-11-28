@@ -1,0 +1,47 @@
+{% extends 'terminal_base.html.twig' %}
+
+{% block title %}Challenges — CyberDjo Terminal v1.0{% endblock %}
+
+{% block terminal_content %}
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">⚡ Challenges & Défis (Chrono)</h1>
+            <p class="page-subtitle">Relevez les défis chronométrés de chaque module pour gagner des points et débloquer des badges.</p>
+        </div>
+    </div>
+
+    {% if challenges is empty %}
+        <div class="cyber-card">
+            <p class="cyber-card-desc">Aucun challenge disponible pour le moment.</p>
+        </div>
+    {% else %}
+        <div class="module-rows-list">
+            {% for challenge in challenges %}
+                {% set isSolved = solvedIds[challenge.id] ?? false %}
+                <a href="{{ path('app_module_challenge', {'id': challenge.module.id}) }}" class="module-row {{ isSolved ? 'is-done' : '' }}">
+                    <div class="module-row-left">
+                        <span class="module-num-badge">{{ loop.index }}</span>
+                        <div style="min-width: 0;">
+                            <div class="module-row-title">{{ challenge.titre }}</div>
+                            <div style="font-size: 0.76rem; color: var(--text-muted); margin-top: 2px;">
+                                {{ challenge.module.course.category.name }} • {{ challenge.module.course.titre }} • +{{ challenge.points }} pts • {{ (challenge.dureeSecondes // 60) }} min
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="module-row-right">
+                        {% if isSolved %}
+                            <span class="module-status is-done">
+                                <span class="status-check-circle" aria-hidden="true">✓</span>
+                                <span>Validé</span>
+                            </span>
+                        {% else %}
+                            <span class="cat-tag">{{ challenge.difficulte }}</span>
+                        {% endif %}
+                        <span class="module-row-chevron">›</span>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,160 @@
+{% extends 'terminal_base.html.twig' %}
+
+{% block title %}Challenge : {{ challenge.titre }} — CyberDjo{% endblock %}
+
+{% block terminal_content %}
+    <a href="{{ path('app_module_show', {'id': module.id}) }}" class="back-link">← Retour au module</a>
+
+    <div class="page-header">
+        <div>
+            <span class="cyber-badge">{{ course.titre }} • Module #{{ module.ordre }}</span>
+            <h1 class="page-title" style="margin-top: 8px;">⚡ {{ challenge.titre }}</h1>
+            <p class="page-subtitle">
+                Difficulté : <strong>{{ challenge.difficulte }}</strong> • Récompense : <strong>+{{ challenge.points }} pts</strong>
+            </p>
+        </div>
+
+        <div class="chrono-box" id="chrono-box">
+            <div class="chrono-label">CHRONO</div>
+            <div class="chrono-time" id="chrono-display">00:00</div>
+            <div id="chrono-expired-msg" style="display: none; font-size: 0.7rem; color: #f87171; margin-top: 4px; font-weight: 700;">TEMPS ÉCOULÉ</div>
+        </div>
+    </div>
+
+    {% for message in app.flashes('success') %}
+        <div class="flash-cyber">{{ message }}</div>
+    {% endfor %}
+
+    {% for message in app.flashes('error') %}
+        <div class="flash-cyber flash-cyber--error">{{ message }}</div>
+    {% endfor %}
+
+    <div class="cyber-card">
+        <div>
+            <span class="cyber-badge">Énoncé du défi</span>
+            <div class="module-content-body" style="margin-top: 12px;">{{ challenge.enonce|nl2br }}</div>
+        </div>
+
+        {% if alreadySolved %}
+            <div class="flash-cyber" style="margin-top: 6px;">
+                <span class="status-check-circle" aria-hidden="true">✓</span>
+                <strong>Challenge validé !</strong> Vous avez remporté +{{ challenge.points }} points et ce module est marqué comme terminé.
+            </div>
+        {% endif %}
+
+        <form method="post" id="challenge-form" class="cyber-form-panel" style="margin-top: 8px;">
+            <div class="form-group" style="margin-bottom: 12px;">
+                <label for="flagInput" class="form-label">Soumettre le Flag</label>
+                <input
+                    type="text"
+                    id="flagInput"
+                    name="flag"
+                    class="form-input"
+                    placeholder="CYBERDJO{...}"
+                    required
+                    autocomplete="off"
+                >
+            </div>
+
+            <input type="hidden" name="temps_passe" id="tempsPasseInput" value="0">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('submit_challenge_' ~ challenge.id) }}">
+
+            <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                <button type="submit" id="submit-flag-btn" class="btn-cyber">Valider le Flag →</button>
+                <a href="{{ path('app_course_show', {'id': course.id}) }}" class="btn-cyber-outline">Retour aux modules</a>
+            </div>
+        </form>
+    </div>
+
+    {% if soumissions is not empty %}
+        <div class="cyber-card">
+            <h2 class="page-title" style="font-size: 1.05rem;">Historique de vos soumissions</h2>
+            <div class="module-rows-list">
+                {% for s in soumissions %}
+                    <div class="module-row {{ s.correct ? 'is-done' : '' }}" style="padding: 10px 14px;">
+                        <div class="module-row-left">
+                            <span class="cyber-badge" style="{{ s.correct ? '' : 'border-color: rgba(239,68,68,0.5); color: #fca5a5; background: rgba(239,68,68,0.1);' }}">
+                                {{ s.correct ? '✓ Correct' : '✗ Incorrect' }}
+                            </span>
+                            <span class="module-row-title" style="font-size: 0.85rem;">{{ s.flagSoumis ?? '(vide)' }}</span>
+                        </div>
+                        <div class="module-row-right" style="font-size: 0.78rem; color: var(--text-muted);">
+                            <span>{{ s.tempsPasse is not null ? s.tempsPasse ~ 's' : '-' }}</span>
+                            <span>{{ s.createdAt|date('d/m H:i') }}</span>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    <script>
+        (function () {
+            const totalSeconds = {{ challenge.dureeSecondes|default(180) }};
+            const alreadySolved = {{ alreadySolved ? 'true' : 'false' }};
+            const userId = '{{ app.user.userIdentifier|e('js') }}';
+
+            if (alreadySolved) {
+                try {
+                    localStorage.setItem('cyberdjo_module_completed_' + userId + '_{{ module.id }}', '1');
+                } catch (e) {}
+            }
+
+            const display = document.getElementById('chrono-display');
+            const box = document.getElementById('chrono-box');
+            const expiredMsg = document.getElementById('chrono-expired-msg');
+            const submitBtn = document.getElementById('submit-flag-btn');
+            const flagInput = document.getElementById('flagInput');
+            const tempsInput = document.getElementById('tempsPasseInput');
+
+            const timerKey = 'cyberdjo_challenge_end_' + userId + '_{{ challenge.id }}';
+            let endTime = 0;
+            try {
+                const stored = parseInt(localStorage.getItem(timerKey) || '0', 10);
+                if (stored > 0) {
+                    endTime = stored;
+                } else {
+                    endTime = Date.now() + totalSeconds * 1000;
+                    localStorage.setItem(timerKey, String(endTime));
+                }
+            } catch (e) {
+                endTime = Date.now() + totalSeconds * 1000;
+            }
+
+            let intervalId = null;
+
+            function formatTime(sec) {
+                const m = Math.floor(sec / 60);
+                const s = sec % 60;
+                return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+            }
+
+            function tick() {
+                const remaining = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+                if (display) display.textContent = formatTime(remaining);
+                if (tempsInput) tempsInput.value = String(Math.min(totalSeconds, totalSeconds - remaining));
+
+                if (box) {
+                    box.classList.toggle('is-warning', remaining <= 30 && remaining > 0);
+                    box.classList.toggle('is-expired', remaining <= 0);
+                }
+
+                if (remaining <= 0) {
+                    clearInterval(intervalId);
+                    if (!alreadySolved && submitBtn && flagInput) {
+                        submitBtn.disabled = true;
+                        submitBtn.style.opacity = '0.45';
+                        flagInput.disabled = true;
+                        if (expiredMsg) expiredMsg.style.display = 'block';
+                    }
+                    return;
+                }
+            }
+
+            tick();
+            if (!alreadySolved) {
+                intervalId = setInterval(tick, 1000);
+            }
+        })();
+    </script>
+{% endblock %}
