@@ -4,6 +4,7 @@ import { Input } from '../game/input.js';
 import { fetchMap, loadImage, preloadNeighbors } from '../game/map-loader.js';
 import { loadCharacter } from '../game/character.js';
 import { MapEditor } from '../game/map-editor.js';
+import { GameTerminal } from '../game/terminal.js';
 
 const DIRECTIONS = {
   ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
@@ -42,6 +43,14 @@ const TEXT = {
 // readCoins()/writeCoins() for API calls then; the shop UI does not change.
 const WALLET_KEY = 'cyberdojo.coins';
 const STARTING_COINS = 9999;
+// Music stays off until the first user gesture (browser autoplay policy).
+// The mute preference survives reloads.
+const MUSIC_KEY = 'cyberdojo.music.muted';
+const MUSIC_VOLUME = 0.2;
+
+// Loading screen (animated shuriken). It stays up at least this long, so a fast
+// room change does not just flash it. Set to 0 to show it only while really loading.
+const LOADER_MIN_MS = 900;
 // Resolution of the skin previews (CSS scales them, pixelated).
 const SKIN_PREVIEW = 128;
 
@@ -59,9 +68,10 @@ function isSafeUrl(url) {
 }
 
 export default class extends Controller {
-  static targets = ['canvas', 'title', 'hint', 'stage', 'progress', 'progressBar'];
+  static targets = ['canvas', 'title', 'hint', 'stage', 'progress', 'progressBar', 'loader', 'musicButton'];
   static values = {
     maps: Object,
+    tracks: Object,
     api: String,
     access: String,
     csrf: String,
@@ -70,6 +80,9 @@ export default class extends Controller {
     characterVariant: String,
     skinShop: String,
     coin: String,
+    terminal: String,
+    user: String,
+    roles: Array,
     sprites: Object,
     debug: Boolean,
     editor: String,
@@ -91,6 +104,7 @@ export default class extends Controller {
     this.editor = null;
     this.ownedSkins = new Set(this.readOwnedSkins());
     this.coins = this.readCoins();
+    this.setupMusic();
 
     this.onResize = () => this.fit();
     this.onKeyDown = (event) => this.handleKeyDown(event);
@@ -125,6 +139,7 @@ export default class extends Controller {
     window.removeEventListener('blur', this.onBlur);
     if (this.frame !== null) cancelAnimationFrame(this.frame);
     this.frame = null;
+    this.destroyMusic();
     this.editor?.close();
     this.editor = null;
     this.engine?.destroy();
@@ -199,6 +214,94 @@ export default class extends Controller {
     this.writeStorage(WALLET_KEY, String(this.coins));
   }
 
+  // --- background music --------------------------------------------------- //
+
+  setupMusic() {
+    this.musicMuted = this.readStorage(MUSIC_KEY) === '1';
+    this.musicStarted = false;
+    this.currentRoom = null;
+    this.currentTrack = null;
+    this.audio = new Audio();
+    this.audio.loop = true;
+    this.audio.preload = 'none';
+    this.audio.volume = MUSIC_VOLUME;
+
+    // Browsers block autoplay until a gesture. The first click/keypress starts
+    // the room's track; both listeners are removed as soon as either fires.
+    this.onFirstGesture = () => {
+      this.musicStarted = true;
+      window.removeEventListener('pointerdown', this.onFirstGesture);
+      window.removeEventListener('keydown', this.onFirstGesture);
+      this.updateMusicButton();
+      if (!this.musicMuted) this.playCurrentTrack();
+    };
+    window.addEventListener('pointerdown', this.onFirstGesture);
+    window.addEventListener('keydown', this.onFirstGesture);
+    this.updateMusicButton();
+  }
+
+  destroyMusic() {
+    if (this.onFirstGesture) {
+      window.removeEventListener('pointerdown', this.onFirstGesture);
+      window.removeEventListener('keydown', this.onFirstGesture);
+      this.onFirstGesture = null;
+    }
+    if (this.audio) {
+      this.audio.pause();
+      this.audio.removeAttribute('src');
+      this.audio.load();
+      this.audio = null;
+    }
+  }
+
+  /** Switch the looping track when the player enters a new room. */
+  setRoomMusic(id) {
+    this.currentRoom = id;
+    const url = this.tracksValue?.[id];
+    if (!url) {
+      this.audio?.pause();
+      this.currentTrack = null;
+      return;
+    }
+    if (url === this.currentTrack) return;
+    this.currentTrack = url;
+    this.audio.pause();
+    this.audio.src = url;
+    if (this.musicStarted && !this.musicMuted) this.playCurrentTrack();
+  }
+
+  playCurrentTrack() {
+    if (!this.audio || !this.currentTrack || !this.audio.paused) return;
+    const play = this.audio.play();
+    if (play?.catch) play.catch((error) => console.warn('Music playback blocked', error));
+  }
+
+  toggleMusic() {
+    if (!this.musicStarted) {
+      // If the button/M is itself the first gesture, start playback instead
+      // of flipping the saved preference immediately.
+      this.musicStarted = true;
+      window.removeEventListener('pointerdown', this.onFirstGesture);
+      window.removeEventListener('keydown', this.onFirstGesture);
+      if (!this.musicMuted) this.playCurrentTrack();
+      this.updateMusicButton();
+      return;
+    }
+    this.musicMuted = !this.musicMuted;
+    this.writeStorage(MUSIC_KEY, this.musicMuted ? '1' : '0');
+    if (this.musicMuted) this.audio?.pause();
+    else this.playCurrentTrack();
+    this.updateMusicButton();
+  }
+
+  updateMusicButton() {
+    if (!this.hasMusicButtonTarget) return;
+    const on = this.musicStarted && !this.musicMuted;
+    this.musicButtonTarget.classList.toggle('is-muted', !on);
+    this.musicButtonTarget.setAttribute('aria-pressed', String(on));
+    this.musicButtonTarget.title = on ? 'Couper la musique (M)' : 'Activer la musique (M)';
+  }
+
   /** Load the NPC sprites declared by Twig; a missing one falls back to the engine placeholder. */
   async loadNpcSprites() {
     const sprites = {};
@@ -251,6 +354,7 @@ export default class extends Controller {
     try {
       const map = await fetchMap(this.mapsValue[id]);
       this.map = map;
+      this.setRoomMusic(id);
 
       // Objects are NOT cached: their state changes as the player progresses.
       const result = await this.api(`/labs/${encodeURIComponent(id)}/objets`);
@@ -279,6 +383,7 @@ export default class extends Controller {
       if (this.hasTitleTarget) this.titleTarget.textContent = map.name;
       this.fit();
       this.engine.render();
+      await this.holdLoader();
       this.loading = false;
       this.setProgress(1);
       this.startLoop();
@@ -289,6 +394,7 @@ export default class extends Controller {
     } catch (error) {
       console.error(error);
       this.loading = false;
+      this.setProgress(1);
       this.setHint(TEXT.loadError);
       return false;
     }
@@ -300,6 +406,12 @@ export default class extends Controller {
     const tick = (now) => {
       if (!this.engine) {
         this.frame = null;
+        return;
+      }
+      if (this.loading) {
+        // Loading screen up: the new room must not run (or be walked in) behind it.
+        this.lastFrame = now;
+        this.frame = requestAnimationFrame(tick);
         return;
       }
       const dt = Math.min(0.05, Math.max(0, (now - this.lastFrame) / 1000));
@@ -349,6 +461,22 @@ export default class extends Controller {
     if (this.hasProgressTarget) {
       this.progressTarget.classList.toggle('is-visible', value < 1);
     }
+    this.setLoaderVisible(value < 1);
+  }
+
+  /** Loading screen: shown from the first setProgress(<1) until setProgress(1). */
+  setLoaderVisible(visible) {
+    if (!this.hasLoaderTarget) return;
+    if (visible && !this.loaderOn) this.loaderShownAt = performance.now();
+    this.loaderOn = visible;
+    this.loaderTarget.classList.toggle('is-visible', visible);
+  }
+
+  /** Waits until the loading screen has been up for LOADER_MIN_MS. */
+  async holdLoader() {
+    if (!this.hasLoaderTarget) return;
+    const remaining = LOADER_MIN_MS - (performance.now() - (this.loaderShownAt ?? 0));
+    if (remaining > 0) await new Promise((resolve) => setTimeout(resolve, remaining));
   }
 
   setHint(text) {
@@ -380,6 +508,10 @@ export default class extends Controller {
     }
     if (target.kind === 'interactable' && target.data?.id === 'cloths') {
       this.openSkinShop();
+      return;
+    }
+    if (target.kind === 'interactable' && target.data?.id === 'computer-desk') {
+      this.openTerminal();
       return;
     }
     this.engine.setMessage?.(target.title ?? '');
@@ -595,8 +727,7 @@ export default class extends Controller {
           this.writeStorage('cyberdojo.skins.owned', JSON.stringify([...this.ownedSkins]));
           message = TEXT.skinBought(name);
         }
-        this.engine?.setVariant?.(id);
-        this.writeStorage('cyberdojo.skin.selected', id);
+        this.equipSkin(id);
         clearTimeout(flashTimer);
         flashTimer = null;
         render();
@@ -609,6 +740,84 @@ export default class extends Controller {
 
     render();
     return overlay;
+  }
+
+  /** Equip an owned skin (shared by the shop and the terminal). */
+  equipSkin(id) {
+    if (!this.character?.config?.variants?.[id]) return false;
+    this.engine?.setVariant?.(id);
+    this.writeStorage('cyberdojo.skin.selected', id);
+    return true;
+  }
+
+  // --- dojo computer: terminal window ---
+
+  openTerminal() {
+    if (this.overlay || this.opening) return;
+    this.input.clear();
+    const terminal = new GameTerminal(this.buildTerminalHost(), { art: this.terminalValue });
+    this.overlay = terminal.element;
+    this.overlayCleanup = () => terminal.destroy();
+    this.element.appendChild(this.overlay);
+    terminal.start();
+  }
+
+  /** What the terminal may read: real server data, only through these methods. */
+  buildTerminalHost() {
+    const names = new Map();
+    return {
+      user: { name: this.userValue ?? '', roles: this.rolesValue ?? [] },
+      rooms: Object.keys(this.mapsValue),
+      currentRoom: () => ({
+        id: this.map?.id,
+        name: this.map?.name,
+        doors: this.map?.doors ?? [],
+      }),
+      roomName: async (id) => {
+        if (!names.has(id)) {
+          try {
+            names.set(id, (await fetchMap(this.mapsValue[id])).name ?? id);
+          } catch {
+            names.set(id, id);
+          }
+        }
+        return names.get(id);
+      },
+      fetchObjects: async (id) => {
+        const result = await this.api(`/labs/${encodeURIComponent(id)}/objets`);
+        return result.ok ? result.data.objets : null;
+      },
+      fetchChallenge: async (id) => {
+        const result = await this.api(`/challenges/${encodeURIComponent(id)}`);
+        return result.ok ? result.data : null;
+      },
+      checkAccess: async (id) => {
+        const result = await this.requestAccess(id);
+        return {
+          allowed: result.ok && result.data?.autorise !== false,
+          message: result.data?.message ?? '',
+        };
+      },
+      skins: {
+        list: () => Object.entries(this.character?.config?.variants ?? {}).map(([id, variant]) => {
+          const price = Number(variant.price) || 0;
+          return {
+            id,
+            name: variant.name ?? id,
+            price,
+            owned: price === 0 || this.ownedSkins.has(id),
+            equipped: this.character?.variantId === id,
+          };
+        }),
+        equip: (id) => this.equipSkin(id),
+      },
+      coins: () => this.coins,
+      openShop: () => {
+        this.closeOverlay();
+        this.openSkinShop();
+      },
+      close: () => this.closeOverlay(),
+    };
   }
 
   // --- challenge window ---
@@ -641,6 +850,8 @@ export default class extends Controller {
 
   closeOverlay() {
     if (!this.overlay) return;
+    this.overlayCleanup?.();
+    this.overlayCleanup = null;
     this.overlay.remove();
     this.overlay = null;
     this.input.clear();
@@ -832,6 +1043,12 @@ export default class extends Controller {
       event.preventDefault();
       this.debugEnabled = !this.debugEnabled;
       this.engine?.setDebug?.(this.debugEnabled && this.debugValue);
+      return;
+    }
+
+    if (event.key === 'm' || event.key === 'M') {
+      if (event.repeat) return;
+      this.toggleMusic();
       return;
     }
 

@@ -8,6 +8,19 @@
     {% for map_id in game_maps %}
         {% set game_map_urls = game_map_urls|merge({(map_id): asset('game/maps/' ~ map_id ~ '.json')}) %}
     {% endfor %}
+    {# Background music: one licensed chiptune per room, rendered from art-src/music/. #}
+    {% set music_dir = 'game/music/' %}
+    {% set game_tracks = {
+        'dojo': asset(music_dir ~ 'free-06-delight.ogg'),
+        'ctf': asset(music_dir ~ 'free-01-hypergolic-blast-off.ogg'),
+        'rewards': asset(music_dir ~ 'free-02-blue-ocean-remix.ogg'),
+        'courses_lobby': asset(music_dir ~ 'free-05-hideout.ogg'),
+        'hall': asset(music_dir ~ 'free-08-terminate.ogg'),
+        'course_web': asset(music_dir ~ 'free-04-neurotic-robonaut.ogg'),
+        'course_crypto': asset(music_dir ~ 'free-03-darkstone-remix.ogg'),
+        'course_osint': asset(music_dir ~ 'free-07-observing-jupiter.ogg'),
+        'course_reseaux': asset(music_dir ~ 'free-01-hypergolic-blast-off.ogg'),
+    } %}
     <div class="game-page">
         <div class="game"
              data-controller="game"
@@ -19,9 +32,13 @@
              data-game-sprites-value="{{ {'sensei': asset('game/sprites/character_sensei_atlas.png')}|json_encode|e('html_attr') }}"
              data-game-skin-shop-value="{{ asset('game/ui/shop-frame.jpg') }}"
              data-game-coin-value="{{ asset('game/ui/coin.png') }}"
+             data-game-terminal-value="{{ asset('game/ui/terminal-frame.jpg') }}"
+             data-game-user-value="{{ app.user ? app.user.userIdentifier : '' }}"
+             data-game-roles-value="{{ app.user ? app.user.roles|json_encode|e('html_attr') : '[]' }}"
              data-game-editor-value="{{ path('app_game_editor') }}"
              data-game-debug-value="{{ app.environment == 'dev' ? 'true' : 'false' }}"
-             data-game-maps-value="{{ game_map_urls|json_encode|e('html_attr') }}">
+             data-game-maps-value="{{ game_map_urls|json_encode|e('html_attr') }}"
+              data-game-tracks-value="{{ game_tracks|json_encode|e('html_attr') }}">
             <header class="game-hud">
                 <a href="{{ path('app_home') }}">&larr; Quitter</a>
                 <strong data-game-target="title"></strong>
@@ -29,14 +46,24 @@
                 {% if app.environment == 'dev' %}
                     <span class="game-debug-hint">F2 : debug · F3 : éditeur</span>
                 {% endif %}
+                <button type="button" class="game-fs game-music" data-game-target="musicButton"
+                        data-action="game#toggleMusic" title="Musique (M)" aria-pressed="true">♪</button>
                 <button type="button" class="game-fs" data-action="game#toggleFullscreen" title="Plein écran (F)">⛶</button>
             </header>
             <div class="game-stage" data-game-target="stage">
                 <canvas data-game-target="canvas"></canvas>
-                <div class="game-loading" data-game-target="progress" role="status" aria-live="polite">
-                    <span>Chargement…</span>
-                    <div class="game-loading-track">
-                        <div class="game-loading-bar" data-game-target="progressBar"></div>
+                {# Loading screen (first entry and every room change). Visible from the start. #}
+                <div class="game-loader is-visible" data-game-target="loader" role="status" aria-live="polite" aria-label="Chargement">
+                    <div class="game-loader-box">
+                        <img class="game-loader-art" src="{{ asset('game/ui/loading.webp') }}" alt="" draggable="false">
+                        <p class="game-loader-text">
+                            <span class="game-loader-word">LOADING<span class="game-loader-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></span>
+                        </p>
+                        <div class="game-loading" data-game-target="progress">
+                            <div class="game-loading-track">
+                                <div class="game-loading-bar" data-game-target="progressBar"></div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

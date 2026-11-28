@@ -57,3 +57,20 @@ All buyable skins and their prices are declared in
 `assets/game/characters/character_1.json`: edit the `price` field on a variant
 to change what the shop displays. `shop: false` hides the 16×20 size variant
 from the grid while keeping it available to the character descriptor.
+
+## Music sources
+
+`music/` holds the eight original hUGETracker `.uge` files from the
+[Free Game Boy Music Pack](https://yogi-tronimal.itch.io/free-game-boy-music-pack)
+by Yogi (Tronimal), CC-BY 2025, plus the original `readme.txt` with the track
+credits. They are not served directly. Render the OGG files with:
+
+```powershell
+python -m pip install numpy soundfile
+python tools/render-uge.py (Get-ChildItem art-src/music/*.uge) -o public/game/music --format ogg
+```
+
+`tools/render-uge.py` emulates the hUGEDriver tick loop and the Game Boy APU
+at build time. It keeps one intro plus one loop of each song (a position jump
+back into an already played row ends the render), so the generated OGG files
+loop cleanly. The room-to-track mapping is in `templates/game/index.html.twig`.

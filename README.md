@@ -189,6 +189,28 @@ The script converts map PNGs to WebP at quality 90 and copies sprite PNGs
 as-is (pixel art is kept lossless). See `art-src/README.md` for the expected
 file names.
 
+## Game music
+
+Eight chiptune tracks (hUGETracker `.uge` sources) are committed in
+`art-src/music/` and rendered to OGG in `public/game/music/`. The tracks are
+from the [Free Game Boy Music Pack](https://yogi-tronimal.itch.io/free-game-boy-music-pack)
+by **Yogi (Tronimal)**, licensed **CC-BY 2025**; `art-src/music/readme.txt` carries the original
+credit and per-track credits.
+
+Regenerate after changing a source track:
+
+```powershell
+python -m pip install numpy soundfile
+python tools/render-uge.py (Get-ChildItem art-src/music/*.uge) -o public/game/music --format ogg
+```
+
+`tools/render-uge.py` emulates the hUGEDriver tick loop and Game Boy APU
+(channels 1–4) at build time; the browser only downloads the OGG files. The
+room → track mapping lives in `templates/game/index.html.twig`
+(`data-game-tracks-value`). Music starts on the first click or key press,
+loops per room, and can be toggled with the HUD button or **M**; the mute
+setting is saved in `localStorage`.
+
 ## Game maps
 
 The game uses nine hand-painted rooms (`dojo`, `ctf`, `rewards`,

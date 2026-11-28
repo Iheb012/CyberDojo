@@ -5,8 +5,30 @@
 .game-hud a { color: #9ab; text-decoration: none; }
 .game-hint { flex: 1; text-align: center; color: #fc0; min-height: 1.2em; }
 .game-fs { background: #2a2f42; color: #fff; border: 1px solid #444; border-radius: 4px; padding: .2rem .6rem; cursor: pointer; }
+.game-music { font-size: 1.1rem; line-height: 1; min-width: 2.2rem; }
+.game-music.is-muted { color: #889; text-decoration: line-through; }
 .game-stage { flex: 1 1 auto; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; }
 .game canvas { display: block; border: 2px solid #333; image-rendering: pixelated; }
+
+/* Loading screen: the animated shuriken (loading.webp) with LOADING under it. The
+   controller shows it while a room loads (first entry and every door). The box keeps
+   the artwork's 1679x937 ratio and fits inside the stage; sizes are in cqw. */
+.game-loader { position: absolute; inset: 0; z-index: 5; container-type: size; display: flex; align-items: center; justify-content: center; background: #00040d; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .25s ease, visibility 0s linear .25s; }
+.game-loader.is-visible { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity .12s ease; }
+.game-loader-box { position: relative; container-type: inline-size; width: min(100cqw, calc(100cqh * 1679 / 937)); aspect-ratio: 1679 / 937; }
+.game-loader-art { display: block; width: 100%; height: 100%; object-fit: fill; user-select: none; pointer-events: none; }
+.game-loader-text { position: absolute; left: 0; right: 0; top: 73.5%; margin: 0; text-align: center; font: 700 3.2cqw/1 'Courier New', ui-monospace, monospace; letter-spacing: .38em; text-indent: .38em; color: #4ade80; text-shadow: 0 0 1.2cqw rgba(74, 222, 128, .7); }
+.game-loader-word { position: relative; display: inline-block; }
+.game-loader-dots { position: absolute; left: 100%; bottom: 0; display: inline-flex; letter-spacing: 0; text-indent: 0; }
+.game-loader-dots i { font-style: normal; opacity: .15; animation: game-loader-dot 1.2s infinite; }
+.game-loader-dots i:nth-child(2) { animation-delay: .2s; }
+.game-loader-dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes game-loader-dot { 0%, 60%, 100% { opacity: .15; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .game-loader-dots i { animation: none; opacity: 1; } }
+/* The progress bar sits under LOADING, in the shuriken's green */
+.game-loader .game-loading { top: 84%; bottom: auto; width: 26cqw; }
+.game-loader .game-loading-track { border-color: rgba(74, 222, 128, .45); background: rgba(0, 12, 8, .8); }
+.game-loader .game-loading-bar { background: #4ade80; box-shadow: 0 0 .8cqw rgba(74, 222, 128, .7); }
 
 /* Challenge window */
 .game-overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, .6); display: flex; align-items: center; justify-content: center; }
@@ -96,6 +118,44 @@
 .skin-coin { flex: 0 0 auto; width: 1.9cqw; height: 1.9cqw; image-rendering: pixelated; }
 .skin-price { font-size: 1.5cqw; }
 .skin-action:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Dojo computer terminal. The artwork is the frame; the screen, the status bar and the
+   hit areas are placed in % of the 1067x761 image, sizes are in cqw (panel width). */
+.game-term-panel { position: relative; container-type: inline-size; width: min(94vw, 1100px, calc(92vh * 1067 / 761)); aspect-ratio: 1067 / 761; box-sizing: border-box; background: #05060f; border-radius: 10px; box-shadow: 0 12px 40px rgba(0, 0, 0, .6); overflow: hidden; font-family: ui-monospace, 'Cascadia Mono', Consolas, 'Courier New', monospace; }
+.game-term-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; pointer-events: none; user-select: none; }
+.game-term-hit { position: absolute; padding: 0; border: 0; border-radius: 6px; background: transparent; cursor: pointer; }
+.game-term-hit:hover, .game-term-hit:focus-visible { outline: 2px solid #4ade80; outline-offset: -2px; background: rgba(74, 222, 128, .12); }
+.game-term-close { left: 90.4%; top: 5%; width: 4.9%; height: 6.8%; }
+.game-term-help { left: 4.6%; top: 88.8%; width: 4.8%; height: 6.6%; border-radius: 50%; }
+
+.game-term-screen { position: absolute; left: 4.97%; top: 16.03%; width: 90.2%; height: 65.3%; box-sizing: border-box; padding: 1cqw 1.4cqw; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; color: #d7e3ea; font-size: 1.95cqw; line-height: 1.38; cursor: text; scrollbar-width: thin; scrollbar-color: #22c55e #07101a; }
+.t-line { white-space: pre-wrap; overflow-wrap: anywhere; }
+.t-ok { color: #4ade80; }
+.t-err { color: #f87171; }
+.t-warn, .t-key { color: #fbbf24; }
+.t-info, .t-user { color: #22d3ee; }
+.t-dim { color: #7d8da1; }
+.t-purple { color: #a78bfa; font-weight: 700; }
+.t-input-line { display: flex; align-items: baseline; }
+.t-prompt { flex: 0 0 auto; white-space: pre; }
+.t-input { flex: 1 1 auto; min-width: 0; padding: 0; border: 0; outline: 0; background: transparent; color: #fff; font: inherit; caret-color: #4ade80; caret-shape: block; }
+.t-input-line.is-busy .t-prompt { opacity: .45; }
+.t-input-line.is-busy .t-input { caret-color: transparent; }
+
+.game-term-status { position: absolute; left: 11%; right: 5.6%; top: 88.4%; height: 8.1%; display: flex; align-items: center; justify-content: space-between; gap: 1.2cqw; overflow: hidden; font-size: 1.4cqw; color: #a99ad8; white-space: nowrap; }
+.game-term-keys { overflow: hidden; text-overflow: ellipsis; }
+.game-term-state { flex: 0 0 auto; display: flex; align-items: center; gap: .7cqw; color: #4ade80; font-weight: 700; }
+.game-term-dot { width: 1.1cqw; height: 1.1cqw; border-radius: 50%; background: #22c55e; box-shadow: 0 0 .8cqw #22c55e; }
+.game-term-state.is-busy { color: #fbbf24; }
+.game-term-state.is-busy .game-term-dot { background: #fbbf24; box-shadow: 0 0 .8cqw #fbbf24; }
+
+/* Plain frame when the artwork cannot be loaded */
+.game-term-missing { position: absolute; left: 5%; top: 7.5%; margin: 0; font-size: 1.2cqw; color: #fbbf24; }
+.game-term-panel.no-art { background: #0a0d1c; border: 4px solid #5b45b0; }
+.game-term-panel.no-art::before { content: 'Terminal du dojo'; position: absolute; left: 5%; top: 2.2%; font-size: 2cqw; font-weight: 700; color: #4ade80; }
+.game-term-panel.no-art .game-term-screen { border: 2px solid #22c55e; border-radius: 8px; background: #03070a; }
+.game-term-panel.no-art .game-term-close { border: 2px solid #4ade80; }
+.game-term-panel.no-art .game-term-close::after { content: '✕'; color: #f87171; font-size: 2cqw; }
 
 /* ---------- Home ---------- */
 .home { min-height: 100vh; margin: 0; padding: 2rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; background: #12141c; color: #fff; font-family: sans-serif; text-align: center; }
