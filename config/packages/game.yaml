@@ -11,3 +11,5 @@ parameters:
         - course_crypto
         - course_osint
         - course_reseaux
+    # Coins earned for each point of a challenge solved for the first time.
+    game.coins_per_point: 1

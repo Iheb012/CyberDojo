@@ -39,10 +39,8 @@ const TEXT = {
   skinExit: 'Quitter le terminal (E)',
 };
 
-// The shop wallet is local until the server has a wallet endpoint. Swap
-// readCoins()/writeCoins() for API calls then; the shop UI does not change.
-const WALLET_KEY = 'cyberdojo.coins';
-const STARTING_COINS = 9999;
+// The wallet, the owned skins and the equipped skin live on the server
+// (ProfilApiController). Only UI preferences such as the music mute stay here.
 // Music stays off until the first user gesture (browser autoplay policy).
 // The mute preference survives reloads.
 const MUSIC_KEY = 'cyberdojo.music.muted';
@@ -102,8 +100,10 @@ export default class extends Controller {
     this.lastFrame = 0;
     this.debugEnabled = false;
     this.editor = null;
-    this.ownedSkins = new Set(this.readOwnedSkins());
-    this.coins = this.readCoins();
+    this.ownedSkins = new Set();
+    this.coins = 0;
+    this.points = 0;
+    this.selectedSkin = null;
     this.setupMusic();
 
     this.onResize = () => this.fit();
@@ -117,10 +117,11 @@ export default class extends Controller {
 
     this.setProgress(0.05);
     try {
+      await this.loadProfile();
       if (this.characterValue) {
         this.character = await loadCharacter(
           this.characterValue,
-          this.readSelectedSkin() ?? this.characterVariantValue ?? null,
+          this.selectedSkin ?? this.characterVariantValue ?? null,
         );
         await this.character.load();
       }
@@ -128,6 +129,7 @@ export default class extends Controller {
       await this.loadMap(this.startValue);
     } catch (error) {
       console.error(error);
+      this.setProgress(1); // never leave the loading screen up after a failure
       this.setHint(TEXT.loadError);
     }
   }
@@ -174,7 +176,7 @@ export default class extends Controller {
     return `${this.apiValue.replace(/\/api\/jeu\/?$/, '')}/salles`;
   }
 
-  // Skin purchases are local for now: no wallet endpoint exists yet.
+  // Only UI preferences (music mute) are kept in the browser.
   readStorage(key) {
     try {
       return window.localStorage.getItem(key);
@@ -187,31 +189,27 @@ export default class extends Controller {
     try {
       window.localStorage.setItem(key, value);
     } catch {
-      // Private mode or a full storage quota: the skin still changes this session.
+      // Private mode or a full storage quota: the preference lasts this session only.
     }
   }
 
-  readOwnedSkins() {
+  /** Loads coins, points, owned skins and the equipped skin from the server. */
+  async loadProfile() {
     try {
-      const ids = JSON.parse(this.readStorage('cyberdojo.skins.owned') ?? '[]');
-      return Array.isArray(ids) ? ids.filter((id) => typeof id === 'string') : [];
-    } catch {
-      return [];
+      const result = await this.api('/profil');
+      if (result.ok && result.data) this.applyProfile(result.data);
+    } catch (error) {
+      console.error(error);
     }
   }
 
-  readSelectedSkin() {
-    return this.readStorage('cyberdojo.skin.selected');
-  }
-
-  readCoins() {
-    const value = Number.parseInt(this.readStorage(WALLET_KEY) ?? '', 10);
-    return Number.isFinite(value) && value >= 0 ? value : STARTING_COINS;
-  }
-
-  writeCoins(value) {
-    this.coins = Math.max(0, Math.floor(value));
-    this.writeStorage(WALLET_KEY, String(this.coins));
+  applyProfile(data) {
+    if (Number.isFinite(data.coins)) this.coins = data.coins;
+    if (Number.isFinite(data.points)) this.points = data.points;
+    if (Array.isArray(data.ownedSkins)) {
+      this.ownedSkins = new Set(data.ownedSkins.filter((id) => typeof id === 'string'));
+    }
+    if ('selectedSkin' in data) this.selectedSkin = data.selectedSkin ?? null;
   }
 
   // --- background music --------------------------------------------------- //
@@ -526,7 +524,7 @@ export default class extends Controller {
     this.engine?.updateHint?.(performance.now(), true);
   }
 
-  // --- skin shop (local wallet + unlocks until a server wallet exists) ---
+  // --- skin shop (wallet and unlocks are kept by the server) ---
 
   openSkinShop() {
     if (this.overlay || this.opening || !this.character) return;
@@ -715,23 +713,38 @@ export default class extends Controller {
         }
       };
 
-      action.addEventListener('click', () => {
-        let message = null;
-        if (!isOwned()) {
-          if (this.coins < price) {
-            flash(TEXT.skinPoor);
+      action.addEventListener('click', async () => {
+        if (action.disabled) return;
+        action.disabled = true;
+        try {
+          let message = null;
+          if (!isOwned()) {
+            if (this.coins < price) {
+              flash(TEXT.skinPoor);
+              return;
+            }
+            // The server checks the price and the balance; the answer is the new wallet.
+            const bought = await this.api(`/skins/${encodeURIComponent(id)}/acheter`, { method: 'POST' });
+            if (!bought.ok) {
+              flash(bought.data?.error ?? TEXT.serverError);
+              return;
+            }
+            this.applyProfile(bought.data);
+            message = TEXT.skinBought(name);
+          }
+          if (!(await this.equipSkin(id))) {
+            flash(TEXT.serverError);
             return;
           }
-          this.writeCoins(this.coins - price);
-          this.ownedSkins.add(id);
-          this.writeStorage('cyberdojo.skins.owned', JSON.stringify([...this.ownedSkins]));
-          message = TEXT.skinBought(name);
+          clearTimeout(flashTimer);
+          flashTimer = null;
+          if (message) flash(message);
+        } catch (error) {
+          console.error(error);
+          flash(TEXT.serverError);
+        } finally {
+          render();
         }
-        this.equipSkin(id);
-        clearTimeout(flashTimer);
-        flashTimer = null;
-        render();
-        if (message) flash(message);
       });
 
       cards.push({ update });
@@ -743,10 +756,17 @@ export default class extends Controller {
   }
 
   /** Equip an owned skin (shared by the shop and the terminal). */
-  equipSkin(id) {
+  async equipSkin(id) {
     if (!this.character?.config?.variants?.[id]) return false;
+    try {
+      const result = await this.api(`/skins/${encodeURIComponent(id)}/equiper`, { method: 'POST' });
+      if (!result.ok) return false;
+      this.applyProfile(result.data);
+    } catch (error) {
+      console.error(error);
+      return false;
+    }
     this.engine?.setVariant?.(id);
-    this.writeStorage('cyberdojo.skin.selected', id);
     return true;
   }
 
@@ -812,6 +832,7 @@ export default class extends Controller {
         equip: (id) => this.equipSkin(id),
       },
       coins: () => this.coins,
+      points: () => this.points,
       openShop: () => {
         this.closeOverlay();
         this.openSkinShop();
@@ -896,8 +917,13 @@ export default class extends Controller {
           hintButton.disabled = true;
           try {
             const { ok, data } = await this.api(`/challenges/${challenge.id}/indice`, { method: 'POST' });
-            if (ok) hintBox.textContent = data.indice;
-            else hintButton.disabled = false;
+            if (ok) {
+              hintBox.textContent = data.indice;
+              this.loadProfile().catch((error) => console.error(error));
+            } else {
+              hintBox.textContent = data?.error ?? TEXT.serverError;
+              hintButton.disabled = false;
+            }
           } catch (error) {
             console.error(error);
             hintButton.disabled = false;
@@ -938,7 +964,9 @@ export default class extends Controller {
           } else if (status === 200) {
             message.className = `game-message ${data.correct ? 'game-ok' : 'game-ko'}`;
             message.textContent = data.message;
-            if (data.correct) this.refreshObjects().catch((error) => console.error(error));
+            if (data.correct) {
+              Promise.all([this.refreshObjects(), this.loadProfile()]).catch((error) => console.error(error));
+            }
           } else {
             message.className = 'game-message game-ko';
             message.textContent = data?.error ?? TEXT.serverError;

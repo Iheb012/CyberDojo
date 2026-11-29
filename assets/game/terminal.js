@@ -610,7 +610,7 @@ export class GameTerminal {
           row('Skin', skin?.name ?? '—');
           row('Pièces', t.host.coins().toLocaleString('fr-FR'), 'ok');
           row('Résolus', `${totals.solved} / ${totals.total}  ${bar(totals.solved, totals.total, 16)}`);
-          row('Points', `${totals.points}${totals.unknown ? ` (+${totals.unknown} non lus)` : ''}`, 'ok');
+          row('Points', typeof t.host.points === 'function' ? String(t.host.points()) : `${totals.points}${totals.unknown ? ` (+${totals.unknown} non lus)` : ''}`, 'ok');
           return undefined;
         },
       },
@@ -756,7 +756,7 @@ export class GameTerminal {
           if (!done.length) return ['equip', 'shop'];
           return done[0] === 'equip' ? t.host.skins.list().filter((s) => s.owned).map((s) => s.id) : [];
         },
-        run: (t, args) => {
+        run: async (t, args) => {
           const [action, ...rest] = args;
           if (action === 'shop') {
             t.print('Ouverture de la boutique…', 'dim');
@@ -773,7 +773,7 @@ export class GameTerminal {
           if (!skin) return t.error(`skin : « ${rest.join(' ')} » n’existe pas. Tape « skins all ».`);
           if (!skin.owned) return t.error(`skin : ${skin.name} coûte ${skin.price} pièces. Tape « skin shop » pour l’acheter.`);
           if (skin.equipped) return t.print(`${skin.name} est déjà équipé.`, 'dim');
-          if (!t.host.skins.equip(skin.id)) return t.error('skin : impossible d’équiper ce skin.');
+          if (!(await t.host.skins.equip(skin.id))) return t.error('skin : impossible d’équiper ce skin.');
           return t.print(`${skin.name} équipé ✓`, 'ok');
         },
       },

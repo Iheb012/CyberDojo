@@ -3,22 +3,29 @@
 namespace App\Entity;
 
 use App\Repository\ChallengeRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
+/**
+ * A challenge. Used by the game (room objects placed by slot) and by the
+ * course catalogue (challenge attached to a Module, with submissions).
+ * Game challenges have no module, so the relation is nullable.
+ */
 #[ORM\Entity(repositoryClass: ChallengeRepository::class)]
 class Challenge
 {
     #[ORM\Id, ORM\GeneratedValue, ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 150)]
+    #[ORM\Column(length: 255)]
     private string $titre = '';
 
     #[ORM\Column(type: Types::TEXT)]
     private string $enonce = '';
 
-    #[ORM\Column(length: 10)]
+    #[ORM\Column(length: 60)]
     private string $difficulte = 'facile'; // facile | moyen | difficile
 
     #[ORM\Column]
@@ -32,6 +39,8 @@ class Challenge
 
     #[ORM\Column]
     private bool $actif = true;
+
+    // --- Game fields -------------------------------------------------------
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $indice = null;
@@ -60,6 +69,35 @@ class Challenge
     #[ORM\ManyToOne(targetEntity: self::class)]
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?self $prerequis = null;
+
+    // --- Catalogue fields --------------------------------------------------
+
+    #[ORM\Column]
+    private int $dureeSecondes = 180;
+
+    #[ORM\ManyToOne(inversedBy: 'challenges')]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?Module $module = null;
+
+    /**
+     * @var Collection<int, Soumission>
+     */
+    #[ORM\OneToMany(targetEntity: Soumission::class, mappedBy: 'challenge', orphanRemoval: true)]
+    private Collection $soumissions;
+
+    public function __construct()
+    {
+        $this->soumissions = new ArrayCollection();
+    }
+
+    public function verifierFlag(string $flag): bool
+    {
+        if ('' === $this->flagHash) {
+            return false;
+        }
+
+        return password_verify(trim($flag), $this->flagHash);
+    }
 
     public function getId(): ?int { return $this->id; }
 
@@ -107,4 +145,15 @@ class Challenge
 
     public function getPrerequis(): ?self { return $this->prerequis; }
     public function setPrerequis(?self $prerequis): static { $this->prerequis = $prerequis; return $this; }
+
+    public function getDureeSecondes(): int { return $this->dureeSecondes; }
+    public function setDureeSecondes(int $dureeSecondes): static { $this->dureeSecondes = $dureeSecondes; return $this; }
+
+    public function getModule(): ?Module { return $this->module; }
+    public function setModule(?Module $module): static { $this->module = $module; return $this; }
+
+    /**
+     * @return Collection<int, Soumission>
+     */
+    public function getSoumissions(): Collection { return $this->soumissions; }
 }

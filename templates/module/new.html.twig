@@ -1,0 +1,21 @@
+{% extends 'terminal_base.html.twig' %}
+
+{% block title %}Ajouter un module — {{ course.titre }}{% endblock %}
+
+{% block terminal_content %}
+    <a href="{{ path('app_course_show', {'id': course.id}) }}" class="back-link">← Retour au cours</a>
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Ajouter un module — {{ course.titre }}</h1>
+            <p class="page-subtitle">Ajouter une étape et un support PDF à ce cours.</p>
+        </div>
+    </div>
+
+    <div class="cyber-form-panel">
+        {{ form_start(form) }}
+            {{ form_widget(form) }}
+            <button type="submit" class="btn-cyber" style="margin-top: 16px;">Enregistrer le module</button>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

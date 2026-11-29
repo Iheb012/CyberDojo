@@ -1,0 +1,36 @@
+{% extends 'terminal_base.html.twig' %}
+
+{% block title %}Nouvelle catégorie — CyberDjo Terminal v1.0{% endblock %}
+
+{% block terminal_content %}
+    <a href="{{ path('app_courses') }}" class="back-link">← Retour aux catégories</a>
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Ajouter une catégorie</h1>
+            <p class="page-subtitle">Créer un nouveau secteur de formation dans le terminal.</p>
+        </div>
+    </div>
+
+    {% for message in app.flashes('error') %}
+        <div class="flash-cyber flash-cyber--error">{{ message }}</div>
+    {% endfor %}
+
+    <div class="cyber-form-panel">
+        <form method="post">
+            <div class="form-group">
+                <label for="categoryName" class="form-label">Nom de la catégorie</label>
+                <input type="text" id="categoryName" name="name" class="form-input" placeholder="Ex: Web, Crypto..." required autofocus>
+            </div>
+
+            <div class="form-group">
+                <label for="categoryDesc" class="form-label">Description (optionnel)</label>
+                <textarea id="categoryDesc" name="description" class="form-input" placeholder="Courte description de la catégorie..."></textarea>
+            </div>
+
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('create_category') }}">
+
+            <button type="submit" class="btn-cyber btn-cyber--full">Enregistrer la catégorie</button>
+        </form>
+    </div>
+{% endblock %}

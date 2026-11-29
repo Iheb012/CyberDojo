@@ -1,0 +1,31 @@
+{% extends 'terminal_base.html.twig' %}
+
+{% block title %}Modifier le module — {{ module.titre }}{% endblock %}
+
+{% block terminal_content %}
+    <a href="{{ path('app_module_show', {'id': module.id}) }}" class="back-link">← Retour au module</a>
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Modifier le module #{{ module.ordre }}</h1>
+            <p class="page-subtitle">{{ course ? course.titre : 'CyberDjo' }} — Mettre à jour le contenu ou importer un PDF.</p>
+        </div>
+    </div>
+
+    {% if module.fichierPdf %}
+        <div class="flash-cyber">
+            PDF actuel : <strong>{{ module.fichierPdf }}</strong> (laissez le champ PDF vide pour le conserver).
+        </div>
+    {% else %}
+        <div class="flash-cyber">
+            [PLACEHOLDER] Aucun PDF n'est encore attaché à ce module. Vous pouvez modifier le texte ci-dessous ou joindre un PDF.
+        </div>
+    {% endif %}
+
+    <div class="cyber-form-panel">
+        {{ form_start(form) }}
+            {{ form_widget(form) }}
+            <button type="submit" class="btn-cyber" style="margin-top: 16px;">Enregistrer les modifications</button>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

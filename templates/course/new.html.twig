@@ -1,0 +1,21 @@
+{% extends 'terminal_base.html.twig' %}
+
+{% block title %}Ajouter un cours — {{ category.name }}{% endblock %}
+
+{% block terminal_content %}
+    <a href="{{ path('app_course_by_category', {'id': category.id}) }}" class="back-link">← Retour à {{ category.name }}</a>
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Ajouter un cours — {{ category.name }}</h1>
+            <p class="page-subtitle">Déployer un nouveau parcours d'entraînement.</p>
+        </div>
+    </div>
+
+    <div class="cyber-form-panel">
+        {{ form_start(form) }}
+            {{ form_widget(form) }}
+            <button type="submit" class="btn-cyber" style="margin-top: 16px;">Enregistrer le cours</button>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

@@ -40,7 +40,10 @@
              data-game-maps-value="{{ game_map_urls|json_encode|e('html_attr') }}"
               data-game-tracks-value="{{ game_tracks|json_encode|e('html_attr') }}">
             <header class="game-hud">
-                <a href="{{ path('app_home') }}">&larr; Quitter</a>
+                <a href="{{ path('app_logout') }}">&larr; Déconnexion</a>
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a href="{{ path('app_admin_users') }}">Comptes</a>
+                {% endif %}
                 <strong data-game-target="title"></strong>
                 <span class="game-hint" data-game-target="hint"></span>
                 {% if app.environment == 'dev' %}

@@ -1,0 +1,88 @@
+{% extends 'terminal_base.html.twig' %}
+
+{% block title %}Catalogue des cours — CyberDjo Terminal v1.0{% endblock %}
+
+{% block terminal_content %}
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Catégories des cours</h1>
+            <p class="page-subtitle">Sélectionnez un secteur de mission (Web, Cryptographie, OSINT, Réseau).</p>
+        </div>
+
+        {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('app_admin_category_new') }}" class="btn-cyber">+ Ajouter une catégorie</a>
+        {% endif %}
+    </div>
+
+    {% for message in app.flashes('success') %}
+        <div class="flash-cyber">{{ message }}</div>
+    {% endfor %}
+
+    {% if selectedCategory is defined and selectedCategory %}
+        <div class="flash-cyber">
+            Catégorie sélectionnée : <strong>{{ selectedCategory.name }}</strong> —
+            <a href="{{ path('app_courses') }}" class="cyber-link">Voir toutes les catégories</a>
+        </div>
+    {% endif %}
+
+    {% if categories is empty %}
+        <div class="cyber-card">
+            <p class="cyber-card-desc">Aucune catégorie disponible pour le moment.</p>
+        </div>
+    {% else %}
+        {% set imageMap = {
+            'web': 'images/categories/web.jpg',
+            'cryptographie': 'images/categories/cryptographie.jpg',
+            'osint': 'images/categories/osint.jpg',
+            'réseau': 'images/categories/reseau.jpg',
+            'reseau': 'images/categories/reseau.jpg'
+        } %}
+
+        <div class="cat-cards-grid">
+            {% for category in categories %}
+                {% set key = category.name|lower %}
+                {% set imgPath = imageMap[key] ?? null %}
+
+                <a href="{{ path('app_course_by_category', {'id': category.id}) }}"
+                   class="cat-card {{ selectedCategory is defined and selectedCategory and selectedCategory.id == category.id ? 'is-selected' : '' }}">
+                    <div class="cat-card-banner">
+                        {% if imgPath %}
+                            <img src="{{ asset(imgPath) }}" alt="{{ category.name }}">
+                        {% else %}
+                            <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#00ff88" stroke-width="1.6" aria-hidden="true">
+                                <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+                            </svg>
+                        {% endif %}
+                    </div>
+
+                    <div class="cat-card-body">
+                        <h2 class="cat-card-title">{{ category.name }}</h2>
+                        <p class="cat-card-desc">
+                            {{ category.description ?? 'Parcours et modules dédiés à cette spécialité.' }}
+                        </p>
+
+                        <div class="cat-card-divider"></div>
+
+                        <div class="cat-card-footer">
+                            <div class="cat-card-tags">
+                                <span class="cat-tag">Secteur</span>
+                                <span class="cat-tag">Cybersécurité</span>
+                            </div>
+                            <span class="cat-card-count">
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                    <line x1="8" y1="6" x2="21" y2="6"/>
+                                    <line x1="8" y1="12" x2="21" y2="12"/>
+                                    <line x1="8" y1="18" x2="21" y2="18"/>
+                                    <circle cx="3.5" cy="6" r="1"/>
+                                    <circle cx="3.5" cy="12" r="1"/>
+                                    <circle cx="3.5" cy="18" r="1"/>
+                                </svg>
+                                <span>{{ category.courses|length }} Cours</span>
+                            </span>
+                        </div>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}
