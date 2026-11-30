@@ -1,0 +1,155 @@
+{% extends 'terminal_base.html.twig' %}
+
+{% block title %}{{ module.titre }} — {{ course.titre }}{% endblock %}
+
+{% block terminal_content %}
+    <a href="{{ path('app_course_show', {'id': course.id}) }}" class="back-link">← Retour aux modules du cours</a>
+
+    {% for message in app.flashes('success') %}
+        <div class="flash-cyber">{{ message }}</div>
+    {% endfor %}
+
+    <div class="cyber-card">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <span class="cyber-badge">{{ course.titre }} • Module #{{ module.ordre }}</span>
+
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                {% if is_granted('ROLE_ADMIN') %}
+                    <a href="{{ path('app_admin_module_edit', {'id': module.id}) }}" class="btn-cyber-outline">
+                        ✎ Modifier le module
+                    </a>
+                {% endif %}
+
+                {% if app.user and not is_granted('ROLE_ADMIN') %}
+                    <button type="button" id="toggle-complete-btn" class="btn-cyber-outline" aria-pressed="false">
+                        <span id="complete-icon">○</span>
+                        <span id="complete-label">Marquer module terminé</span>
+                    </button>
+                {% endif %}
+
+                {% if app.user and module.challenges is not empty %}
+                    <a href="{{ path('app_module_challenge', {'id': module.id}) }}"
+                       id="top-challenge-btn"
+                       class="btn-cyber"
+                       style="display: none;">
+                        ⚡ Passer le Challenge
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <h1 class="page-title" style="margin-top: 4px;">{{ module.titre }}</h1>
+
+        {% if module.contenu %}
+            <div class="module-content-body">{{ module.contenu|nl2br }}</div>
+        {% endif %}
+
+        {% if app.user and module.challenges is not empty %}
+            <div id="bottom-challenge-box" style="display: none; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--neon-border-subtle); align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                <span class="cyber-card-desc" style="color: var(--text-main);">
+                    Module terminé ! Testez vos acquis avec le défi chronométré pour gagner des points et débloquer des badges.
+                </span>
+                <a href="{{ path('app_module_challenge', {'id': module.id}) }}" class="btn-cyber">
+                    ⚡ Lancer le Challenge (Chrono) →
+                </a>
+            </div>
+        {% endif %}
+
+        {% if module.fichierPdf %}
+            {% set pdfUrl = asset('uploads/modules/' ~ module.fichierPdf) %}
+            <div class="pdf-section">
+                <div class="pdf-header">
+                    <span class="cyber-badge">Support PDF du module</span>
+                    <a href="{{ pdfUrl }}" target="_blank" rel="noopener" class="btn-cyber">Ouvrir le PDF →</a>
+                </div>
+                <iframe src="{{ pdfUrl }}" class="pdf-viewer" title="Aperçu PDF — {{ module.titre }}"></iframe>
+            </div>
+        {% else %}
+            <div class="pdf-section">
+                <div class="cyber-card" style="border-style: dashed; border-color: var(--neon-border); background: rgba(0, 255, 136, 0.025);">
+                    <div>
+                        <span class="cyber-badge">Zone de contenu // Placeholder</span>
+                        <p class="cyber-card-desc" style="margin-top: 10px; color: var(--text-main);">
+                            Aucun support PDF n'est lié à ce module pour le moment. L'administrateur peut éditer ce module à tout moment pour remplacer ce texte ou importer un nouveau contenu.
+                        </p>
+                    </div>
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <div>
+                            <a href="{{ path('app_admin_module_edit', {'id': module.id}) }}" class="btn-cyber">
+                                + Remplacer le contenu / Ajouter un PDF
+                            </a>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+
+    {% if app.user and not is_granted('ROLE_ADMIN') %}
+        <script>
+            (function () {
+                const btn = document.getElementById('toggle-complete-btn');
+                const icon = document.getElementById('complete-icon');
+                const label = document.getElementById('complete-label');
+                if (!btn || !icon || !label) return;
+
+                const userId = '{{ app.user.userIdentifier|e('js') }}';
+                const storageKey = 'cyberdjo_module_completed_' + userId + '_{{ module.id }}';
+
+                function renderState(done) {
+                    btn.classList.toggle('is-completed', done);
+                    btn.setAttribute('aria-pressed', done ? 'true' : 'false');
+                    icon.textContent = done ? '✓' : '○';
+                    label.textContent = done ? 'Module terminé' : 'Marquer module terminé';
+
+                    const sidebarLink = document.getElementById('sidebar-challenge-link');
+                    const topBtn = document.getElementById('top-challenge-btn');
+                    const bottomBox = document.getElementById('bottom-challenge-box');
+                    if (sidebarLink) sidebarLink.style.display = done ? 'flex' : 'none';
+                    if (topBtn) topBtn.style.display = done ? 'inline-flex' : 'none';
+                    if (bottomBox) bottomBox.style.display = done ? 'flex' : 'none';
+                }
+
+                let isDone = false;
+                try {
+                    isDone = localStorage.getItem(storageKey) === '1';
+                } catch (e) {}
+                renderState(isDone);
+
+                function refreshHudXp() {
+                    let completedCount = 0;
+                    const prefix = 'cyberdjo_module_completed_' + userId + '_';
+                    try {
+                        for (let i = 0; i < localStorage.length; i++) {
+                            const k = localStorage.key(i);
+                            if (k && k.startsWith(prefix) && localStorage.getItem(k) === '1') {
+                                completedCount++;
+                            }
+                        }
+                    } catch (e) {}
+
+                    const totalXp = 120 + completedCount * 60;
+                    const level = 1 + Math.floor(totalXp / 300);
+                    const levelXp = totalXp % 300;
+                    const pct = Math.min(100, Math.round((levelXp / 300) * 100));
+
+                    const lvlEl = document.getElementById('hud-level');
+                    const xpTextEl = document.getElementById('hud-xp-text');
+                    const xpBarEl = document.getElementById('hud-xp-bar');
+                    if (lvlEl) lvlEl.textContent = String(level);
+                    if (xpTextEl) xpTextEl.textContent = levelXp + ' / 300';
+                    if (xpBarEl) xpBarEl.style.width = pct + '%';
+                }
+
+                btn.addEventListener('click', function () {
+                    isDone = !isDone;
+                    try {
+                        localStorage.setItem(storageKey, isDone ? '1' : '0');
+                    } catch (e) {}
+                    renderState(isDone);
+                    refreshHudXp();
+                });
+            })();
+        </script>
+    {% endif %}
+{% endblock %}

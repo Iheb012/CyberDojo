@@ -1,0 +1,66 @@
+{% extends 'terminal_base.html.twig' %}
+
+{% block title %}Comptes — CyberDjo{% endblock %}
+
+{% block terminal_content %}
+    {% set field = 'width: 90px; padding: 4px 6px; background: #04140c; color: #e6fff3; border: 1px solid #00ff88;' %}
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Comptes</h1>
+            <p class="page-subtitle">{{ users|length }} compte(s). Points = score, pièces = monnaie de la boutique.</p>
+        </div>
+        <a href="{{ path('app_game') }}" class="btn-cyber">Retour au jeu</a>
+    </div>
+
+    {% for message in app.flashes('success') %}
+        <div class="flash-cyber">{{ message }}</div>
+    {% endfor %}
+    {% for message in app.flashes('error') %}
+        <div class="flash-cyber flash-cyber--error">{{ message }}</div>
+    {% endfor %}
+
+    {% for user in users %}
+        {% set token = csrf_token('admin_user_' ~ user.id) %}
+        <article class="cyber-card" style="margin-bottom: 12px;">
+            <div style="display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline;">
+                <strong>#{{ user.id }}</strong>
+                <span>{{ user.email }}{% if user.id == app.user.id %} <em>(vous)</em>{% endif %}</span>
+                <span>{{ 'ROLE_ADMIN' in user.roles ? 'admin' : 'joueur' }}</span>
+                <span>Skins : {{ user.ownedSkins|length }}{% if user.selectedSkin %} (équipé : {{ user.selectedSkin }}){% endif %}</span>
+                <span>Google : {{ user.googleId ? 'oui' : 'non' }}</span>
+            </div>
+
+            <form method="post" action="{{ path('app_admin_user_update', {id: user.id}) }}"
+                  style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin-top: 10px;">
+                <input type="hidden" name="_token" value="{{ token }}">
+                <label>Points<br><input type="number" name="points" value="{{ user.points }}" min="0" style="{{ field }}"></label>
+                <label>Pièces<br><input type="number" name="coins" value="{{ user.coins }}" min="0" style="{{ field }}"></label>
+                <button type="submit" class="btn-cyber">Enregistrer</button>
+            </form>
+
+            <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin-top: 8px;">
+                {% if user.id != app.user.id %}
+                    <form method="post" action="{{ path('app_admin_user_toggle_admin', {id: user.id}) }}">
+                        <input type="hidden" name="_token" value="{{ token }}">
+                        <button type="submit" class="btn-cyber">{{ 'ROLE_ADMIN' in user.roles ? 'Retirer admin' : 'Rendre admin' }}</button>
+                    </form>
+                {% endif %}
+                <form method="post" action="{{ path('app_admin_user_reset_skins', {id: user.id}) }}">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <button type="submit" class="btn-cyber">Réinitialiser les skins</button>
+                </form>
+                {% if user.id != app.user.id %}
+                    {# <details> instead of a JavaScript confirm(): the CSP forbids inline handlers. #}
+                    <details>
+                        <summary>Supprimer…</summary>
+                        <form method="post" action="{{ path('app_admin_user_delete', {id: user.id}) }}">
+                            <input type="hidden" name="_token" value="{{ token }}">
+                            <button type="submit" class="btn-cyber">Confirmer la suppression</button>
+                        </form>
+                    </details>
+                {% endif %}
+            </div>
+        </article>
+    {% endfor %}
+{% endblock %}

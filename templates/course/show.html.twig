@@ -1,0 +1,99 @@
+{% extends 'terminal_base.html.twig' %}
+
+{% block title %}{{ course.titre }} — CyberDjo Terminal v1.0{% endblock %}
+
+{% block terminal_content %}
+    <a href="{{ path('app_course_by_category', {'id': course.category.id}) }}" class="back-link">
+        ← Retour à {{ course.category.name }}
+    </a>
+
+    <div class="cyber-card">
+        <div>
+            <span class="cyber-badge">{{ course.category.name }} • {{ course.niveau }}</span>
+            <h1 class="page-title" style="margin-top: 10px;">{{ course.titre }}</h1>
+            {% if course.description %}
+                <p class="cyber-card-desc" style="margin-top: 8px; color: var(--text-main);">{{ course.description }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="page-header" style="margin-top: 4px;">
+        <div>
+            <h2 class="page-title" style="font-size: 1.15rem;">Modules du cours</h2>
+        </div>
+        {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('app_admin_module_new', {'id': course.id}) }}" class="btn-cyber">+ Ajouter un module</a>
+        {% endif %}
+    </div>
+
+    {% for message in app.flashes('success') %}
+        <div class="flash-cyber">{{ message }}</div>
+    {% endfor %}
+
+    {% if app.user %}
+        {% if modules is empty %}
+            <div class="cyber-card">
+                <p class="cyber-card-desc">Aucun module disponible pour ce cours pour le moment.</p>
+            </div>
+        {% else %}
+            <div class="module-rows-list" id="course-modules-list">
+                {% for module in modules %}
+                    <div class="module-row" data-module-id="{{ module.id }}">
+                        <a href="{{ path('app_module_show', {'id': module.id}) }}" class="module-row-left" style="flex: 1; text-decoration: none; color: inherit;">
+                            <span class="module-num-badge">{{ module.ordre }}</span>
+                            <span class="module-row-title">{{ module.titre }}</span>
+                        </a>
+
+                        <div class="module-row-right">
+                            <span class="module-status" data-module-status="{{ module.id }}">
+                                À faire
+                            </span>
+                            {% if is_granted('ROLE_ADMIN') %}
+                                <a href="{{ path('app_admin_module_edit', {'id': module.id}) }}" class="cyber-link" style="color: var(--text-muted); font-size: 0.78rem;">✎ Modifier</a>
+                            {% endif %}
+                            <a href="{{ path('app_module_show', {'id': module.id}) }}" class="module-row-chevron" aria-label="Ouvrir le module" style="text-decoration: none;">›</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <script>
+                (function () {
+                    const userId = '{{ app.user.userIdentifier|e('js') }}';
+                    const rows = document.querySelectorAll('#course-modules-list .module-row');
+                    let markedNext = false;
+
+                    rows.forEach(function (row) {
+                        const moduleId = row.getAttribute('data-module-id');
+                        const statusEl = row.querySelector('[data-module-status]');
+                        if (!moduleId || !statusEl) return;
+
+                        let isDone = false;
+                        try {
+                            isDone = localStorage.getItem('cyberdjo_module_completed_' + userId + '_' + moduleId) === '1';
+                        } catch (e) {}
+
+                        if (isDone) {
+                            row.classList.add('is-done');
+                            statusEl.classList.add('is-done');
+                            statusEl.innerHTML = '<span class="status-check-circle" aria-hidden="true">✓</span><span>Terminé</span>';
+                        } else if (!markedNext) {
+                            row.classList.add('is-next');
+                            markedNext = true;
+                        }
+                    });
+                })();
+            </script>
+        {% endif %}
+    {% else %}
+        <div class="cyber-card" style="border-color: var(--neon-border);">
+            <p class="cyber-card-desc" style="color: var(--text-main);">
+                <strong>[ACCÈS VERROUILLÉ]</strong> Connectez-vous ou créez un compte pour consulter les modules de ce cours.
+            </p>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <a href="{{ path('app_login') }}" class="btn-cyber">Connexion</a>
+                <a href="{{ path('app_register') }}" class="btn-cyber-outline">S'inscrire</a>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

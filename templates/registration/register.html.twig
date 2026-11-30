@@ -1,0 +1,103 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Inscription — CyberDjo Terminal v1.0{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('styles/catalogue.css') }}">
+{% endblock %}
+
+{% block body %}
+    <div class="terminal-bezel terminal-bezel--compact">
+        <div class="terminal-titlebar">
+            <div class="titlebar-left">
+                <svg class="titlebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/>
+                    <rect x="9" y="10" width="6" height="5" rx="1"/>
+                    <path d="M10 10V8.5a2 2 0 0 1 4 0V10"/>
+                </svg>
+                <span>CyberDjo Auth // Register</span>
+            </div>
+            <div class="titlebar-controls" aria-hidden="true">
+                <span class="win-btn">_</span>
+                <span class="win-btn">□</span>
+                <span class="win-btn win-btn--close">×</span>
+            </div>
+        </div>
+
+        <div class="terminal-screen">
+            <div class="cyber-form-panel cyber-form-panel--auth" style="border: none;">
+                <a href="{{ path('app_login') }}" class="back-link">← Retour à la connexion</a>
+                <h1 class="welcome-title" style="font-size: 1.45rem; margin-bottom: 18px;">
+                    &gt; Inscription<span class="cursor-blink" aria-hidden="true"></span>
+                </h1>
+
+                {% if registrationForm.vars.errors|length > 0 %}
+                    <div class="flash-cyber flash-cyber--error" style="margin-bottom: 14px;">
+                        {{ form_errors(registrationForm) }}
+                    </div>
+                {% endif %}
+
+                {{ form_start(registrationForm, {'attr': {'novalidate': 'novalidate'}}) }}
+                    <div class="form-group">
+                        {{ form_label(registrationForm.email, 'E-mail', {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(registrationForm.email, {'attr': {'class': 'form-input', 'autocomplete': 'email', 'autofocus': 'autofocus'}}) }}
+                        {% if registrationForm.email.vars.errors|length > 0 %}
+                            <div class="flash-cyber flash-cyber--error" style="margin-top: 8px;">
+                                {{ form_errors(registrationForm.email) }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="form-group">
+                        {{ form_label(registrationForm.plainPassword, 'Mot de passe', {'label_attr': {'class': 'form-label'}}) }}
+                        {{ form_widget(registrationForm.plainPassword, {'attr': {'class': 'form-input', 'autocomplete': 'new-password'}}) }}
+                        {% if registrationForm.plainPassword.vars.errors|length > 0 %}
+                            <div class="flash-cyber flash-cyber--error" style="margin-top: 8px;">
+                                {{ form_errors(registrationForm.plainPassword) }}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    {% if registrationForm.agreeTerms is defined %}
+                        <div class="checkbox-group">
+                            {{ form_widget(registrationForm.agreeTerms) }}
+                            {{ form_label(registrationForm.agreeTerms, 'J\'accepte les conditions d\'utilisation') }}
+                        </div>
+                        {% if registrationForm.agreeTerms.vars.errors|length > 0 %}
+                            <div class="flash-cyber flash-cyber--error" style="margin-bottom: 14px;">
+                                {{ form_errors(registrationForm.agreeTerms) }}
+                            </div>
+                        {% endif %}
+                    {% endif %}
+
+                    <button type="submit" class="btn-cyber btn-cyber--full">S'inscrire</button>
+                {{ form_end(registrationForm) }}
+
+                <a href="{{ path('connect_google_start') }}" class="btn-cyber-outline btn-cyber-outline--full" style="margin-top: 10px;" data-turbo="false">
+                    <svg width="17" height="17" viewBox="0 0 48 48" aria-hidden="true">
+                        <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                        <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                        <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                        <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                    </svg>
+                    <span>Continuer avec Google</span>
+                </a>
+
+                <p class="auth-footer">
+                    Déjà un compte ? <a href="{{ path('app_login') }}">Se connecter</a>
+                </p>
+            </div>
+        </div>
+
+        <div class="bezel-footer">
+            <div class="bezel-leds" aria-hidden="true">
+                <span class="led-power"></span>
+                <span class="led-disk"></span>
+            </div>
+            <div class="bezel-emblem">
+                <span>AUTH-GATE // TLS</span>
+            </div>
+        </div>
+    </div>
+{% endblock %}
