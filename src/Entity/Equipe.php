@@ -2,63 +2,50 @@
 
 namespace App\Entity;
 
+use App\Enum\EquipeRole;
+use App\Repository\EquipeRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Validator\Constraints as Assert;
 
-#[ORM\Entity]
+/** Une équipe de joueurs (« Mon équipe »). Le code d'invitation permet de la rejoindre sans validation. */
+#[ORM\Entity(repositoryClass: EquipeRepository::class)]
+#[ORM\UniqueConstraint(name: 'uniq_equipe_nom', fields: ['nom'])]
+#[ORM\UniqueConstraint(name: 'uniq_equipe_code', fields: ['codeInvitation'])]
+#[UniqueEntity(fields: ['nom'], message: 'Ce nom d’équipe est déjà pris.')]
 class Equipe
 {
-    #[ORM\Id]
-    #[ORM\GeneratedValue]
-    #[ORM\Column]
+    public const CAPACITE_PAR_DEFAUT = 6;
+
+    #[ORM\Id, ORM\GeneratedValue, ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 120)]
+    #[ORM\Column(length: 24)]
+    #[Assert\NotBlank(message: 'Donnez un nom à votre équipe.')]
+    #[Assert\Length(min: 3, max: 24, minMessage: 'Au moins {{ limit }} caractères.', maxMessage: 'Au plus {{ limit }} caractères.')]
+    #[Assert\Regex('/^[\p{L}\p{N} _\-]+$/u', message: 'Lettres, chiffres, espaces, tirets et underscores uniquement.')]
     private string $nom = '';
 
-    #[ORM\Column(type: Types::TEXT, nullable: true)]
-    private ?string $description = null;
+    #[ORM\Column(length: 12)]
+    private string $codeInvitation = '';
 
-    #[ORM\Column]
-    private int $capacite = 6;
+    #[ORM\Column(options: ['default' => self::CAPACITE_PAR_DEFAUT])]
+    private int $capacite = self::CAPACITE_PAR_DEFAUT;
 
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
-    #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'equipesCreees')]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
-    private ?User $createur = null;
-
-    #[ORM\ManyToOne(targetEntity: Ctf::class, inversedBy: 'equipes')]
-    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
-    private ?Ctf $ctf = null;
-
-    /** @var Collection<int, User> */
-    #[ORM\ManyToMany(targetEntity: User::class, inversedBy: 'equipes')]
-    #[ORM\JoinTable(name: 'equipe_membre')]
+    /** @var Collection<int, EquipeMembre> */
+    #[ORM\OneToMany(targetEntity: EquipeMembre::class, mappedBy: 'equipe', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['rejointLe' => 'ASC'])]
     private Collection $membres;
-
-    /** @var Collection<int, InvitationEquipe> */
-    #[ORM\OneToMany(mappedBy: 'equipe', targetEntity: InvitationEquipe::class, cascade: ['persist', 'remove'])]
-    private Collection $invitations;
-
-    /** @var Collection<int, ParticipationCtf> */
-    #[ORM\OneToMany(mappedBy: 'equipe', targetEntity: ParticipationCtf::class)]
-    private Collection $participations;
-
-    /** @var Collection<int, Certificat> */
-    #[ORM\OneToMany(mappedBy: 'equipe', targetEntity: Certificat::class)]
-    private Collection $certificats;
 
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
         $this->membres = new ArrayCollection();
-        $this->invitations = new ArrayCollection();
-        $this->participations = new ArrayCollection();
-        $this->certificats = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -71,21 +58,21 @@ class Equipe
         return $this->nom;
     }
 
-    public function setNom(string $nom): static
+    public function setNom(?string $nom): static
     {
-        $this->nom = $nom;
+        $this->nom = trim((string) $nom);
 
         return $this;
     }
 
-    public function getDescription(): ?string
+    public function getCodeInvitation(): string
     {
-        return $this->description;
+        return $this->codeInvitation;
     }
 
-    public function setDescription(?string $description): static
+    public function setCodeInvitation(string $codeInvitation): static
     {
-        $this->description = $description;
+        $this->codeInvitation = $codeInvitation;
 
         return $this;
     }
@@ -107,98 +94,57 @@ class Equipe
         return $this->createdAt;
     }
 
-    public function getCreateur(): ?User
-    {
-        return $this->createur;
-    }
-
-    public function setCreateur(?User $createur): static
-    {
-        $this->createur = $createur;
-
-        return $this;
-    }
-
-    public function getCtf(): ?Ctf
-    {
-        return $this->ctf;
-    }
-
-    public function setCtf(?Ctf $ctf): static
-    {
-        $this->ctf = $ctf;
-
-        return $this;
-    }
-
-    /** @return Collection<int, User> */
+    /** @return Collection<int, EquipeMembre> */
     public function getMembres(): Collection
     {
         return $this->membres;
     }
 
-    public function addMembre(User $membre): static
+    public function addMembre(EquipeMembre $membre): static
     {
         if (!$this->membres->contains($membre)) {
             $this->membres->add($membre);
+            $membre->setEquipe($this);
         }
 
         return $this;
     }
 
-    public function removeMembre(User $membre): static
+    /** @return list<EquipeMembre> Membres qui n'ont pas quitté l'équipe, du plus ancien au plus récent. */
+    public function membresActifs(): array
     {
-        $this->membres->removeElement($membre);
-
-        return $this;
+        return array_values($this->membres->filter(static fn (EquipeMembre $m): bool => $m->isActif())->toArray());
     }
 
-    public function contient(User $user): bool
+    public function nombreMembres(): int
     {
-        return $this->membres->contains($user);
+        return \count($this->membresActifs());
     }
 
-    public function getNombreMembres(): int
+    public function estPleine(): bool
     {
-        return $this->membres->count();
+        return $this->nombreMembres() >= $this->capacite;
     }
 
-    public function peutAccueillir(): bool
+    public function membreActif(User $user): ?EquipeMembre
     {
-        return $this->getNombreMembres() < $this->capacite;
+        foreach ($this->membresActifs() as $membre) {
+            if ($membre->getUser() === $user) {
+                return $membre;
+            }
+        }
+
+        return null;
     }
 
-    public function estComplet(Ctf $ctf): bool
+    public function capitaine(): ?EquipeMembre
     {
-        return $this->getNombreMembres() >= $ctf->getMinimumJoueurs();
-    }
+        foreach ($this->membresActifs() as $membre) {
+            if (EquipeRole::Capitaine === $membre->getRole()) {
+                return $membre;
+            }
+        }
 
-    /** @return Collection<int, InvitationEquipe> */
-    public function getInvitations(): Collection
-    {
-        return $this->invitations;
-    }
-
-    /** @return Collection<int, ParticipationCtf> */
-    public function getParticipations(): Collection
-    {
-        return $this->participations;
-    }
-
-    /** @return Collection<int, Certificat> */
-    public function getCertificats(): Collection
-    {
-        return $this->certificats;
-    }
-
-    /** @return list<string> */
-    public function getNomsMembres(): array
-    {
-        return $this->membres->map(static fn (User $user): string => $user->getPseudo())->toArray();
-    }
-
-    public function __toString(): string
-    {
-        return $this->nom;
+        return null;
     }
 }

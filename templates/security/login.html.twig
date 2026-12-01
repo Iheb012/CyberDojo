@@ -1,36 +1,34 @@
-{% extends 'base.html.twig' %}
+{% extends 'ctf/public_layout.html.twig' %}
 
-{% block title %}Connexion — CyberDojo{% endblock %}
+{% block title %}Connexion — CyberDojo CTF{% endblock %}
 
-{% block body %}
-    <div class="cd-window" style="max-width:520px; margin:2rem auto;">
-        <div class="cd-window-bar">
-            <span class="cd-dot"></span><span class="cd-dot"></span><span class="cd-dot"></span>
-            <span class="cd-window-title">auth --login</span>
-        </div>
-        <div class="cd-window-body">
-            <p class="cd-terminal-line"><span class="cd-prompt">$</span> ssh agent@cyberdojo</p>
-            <h1 class="cd-heading">Connexion</h1>
+{% block contenu %}
+<div class="auth-wrap">
+    <p class="auth-kicker">// AUTH-GATE // TLS</p>
+    <h1 class="auth-title">CONNEXION<span>&gt;_</span></h1>
 
-            {% if error %}
-                <div class="cd-alert cd-alert-error">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
-            {% endif %}
+    <div class="card auth-card">
+        {% if error %}
+            <div class="flash erreur" style="position:static;margin-bottom:12px">{{ error.messageKey|trans(error.messageData, 'security') }}</div>
+        {% endif %}
 
-            <form method="post" action="{{ path('app_login') }}" class="cd-form">
-                <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
-                <div class="cd-form-row">
-                    <label class="cd-label" for="inputEmail">E-mail</label>
-                    <input class="cd-input" type="email" id="inputEmail" name="_username" value="{{ lastUsername }}" required autofocus>
-                </div>
-                <div class="cd-form-row">
-                    <label class="cd-label" for="inputPassword">Mot de passe</label>
-                    <input class="cd-input" type="password" id="inputPassword" name="_password" required>
-                </div>
-                <label class="cd-help"><input type="checkbox" name="_remember_me" checked> Rester connecté</label>
-                <button class="cd-button" type="submit">Se connecter</button>
-            </form>
+        <form method="post" action="{{ path('app_login') }}" data-turbo="false" class="auth-form">
+            <label class="auth-label" for="inputEmail">E-mail</label>
+            <input class="field" type="email" value="{{ last_username }}" name="email" id="inputEmail" autocomplete="email" required autofocus>
 
-            <p class="cd-help">Pas encore membre ? <a href="{{ path('app_register') }}">Créer un compte</a></p>
-        </div>
+            <label class="auth-label" for="inputPassword">Mot de passe</label>
+            <input class="field" type="password" name="password" id="inputPassword" autocomplete="current-password" required>
+
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+            <label class="auth-check"><input type="checkbox" name="_remember_me"> Se souvenir de moi</label>
+
+            <button class="btn big auth-submit" type="submit">ENTRER DANS L’ARÈNE</button>
+        </form>
+
+        <p class="auth-footer">Pas encore d’agent ? <a href="{{ path('app_register') }}">Créer un compte</a></p>
     </div>
+
+    <a class="auth-back" href="{{ path('app_home') }}">← Retour à l’accueil</a>
+</div>
 {% endblock %}

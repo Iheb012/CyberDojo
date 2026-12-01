@@ -3,7 +3,7 @@ security:
         Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
 
     providers:
-        app_users:
+        app_user_provider:
             entity:
                 class: App\Entity\User
                 property: email
@@ -14,29 +14,21 @@ security:
             security: false
         main:
             lazy: true
-            provider: app_users
-            form_login:
-                login_path: app_login
-                check_path: app_login
-                enable_csrf: true
-                default_target_path: app_dashboard
-                always_use_default_target_path: true
+            provider: app_user_provider
+            entry_point: App\Security\AppCustomAuthenticator
+            custom_authenticators:
+                - App\Security\AppCustomAuthenticator
             logout:
                 path: app_logout
-                target: app_ctf_index
+                target: app_home
             remember_me:
                 secret: '%kernel.secret%'
-                lifetime: 2592000
+                lifetime: 604800
                 path: /
-                samesite: lax
 
-    # L'accès aux CTF est contrôlé par CtfVoter (membre, équipe ou token invité).
-    # Les autres zones sont protégées par les attributes #[IsGranted].
     access_control:
-        - { path: ^/connexion$, roles: PUBLIC_ACCESS }
-        - { path: ^/inscription$, roles: PUBLIC_ACCESS }
-        - { path: ^/invitation/, roles: PUBLIC_ACCESS }
-        - { path: ^/api/ctf/, roles: PUBLIC_ACCESS }
+        - { path: ^/(login|register)$, roles: PUBLIC_ACCESS }
+        - { path: ^/(ctf|api/ctf), roles: ROLE_USER }
 
 when@test:
     security:

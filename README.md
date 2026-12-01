@@ -1,134 +1,102 @@
-# CyberDojo — CTF Desktop
+# CyberDojo — CTF Arena
 
-Application CTF pédagogique locale, jouable de bout en bout dans une interface
-« ordinateur virtuel » : cours, challenges, missions, classement, profil,
-certificats PDF, équipes et invitations par e-mail.
+Application **CTF Symfony autonome**, indépendante du jeu 3D. Elle reprend
+l’interface terminal de CyberDojo et propose deux missions jouables avec des
+documents réels à analyser.
 
-## Démarrage (2 minutes)
+## Contenu
 
-Prérequis : PHP 8.2+ (avec `pdo_sqlite`), Composer. Le serveur Symfony CLI est
-optionnel ; `php -S` fonctionne aussi.
+- Terminal public : accueil, connexion, inscription.
+- Bureau du joueur : profil, avatar, statistiques, badges.
+- Catalogue de missions, arène avec onglets, radar, compte à rebours,
+  scoreboard et soumission de flags.
+- Équipes : création, code d’invitation, rejoindre, quitter, changer le code.
+- Construction de CTF débloquée après la première mission terminée.
+- Documents téléchargeables : HTML, TXT, ZIP, PCAP, PNG, binaire XOR.
+- Flags stockés **hachés** ; les fichiers sont servis par un contrôleur protégé.
 
-```bash
-composer install
-php bin/console doctrine:migrations:migrate --no-interaction
-php bin/console doctrine:fixtures:load --no-interaction
-symfony server:start --port=8000 --no-tls --daemon
-# ou : php -S 127.0.0.1:8000 -t public public/index.php
-```
+## Missions fournies
 
-Ouvrez ensuite **http://127.0.0.1:8000**.
+| Mission | Épreuves | Points |
+| --- | ---: | ---: |
+| Sas de Décontamination | 3 | 225 |
+| Black Badge Final | 10 | 900 |
 
-La base `dev` est déjà fournie dans `var/data_dev.db` : si elle est présente,
-vous pouvez lancer le serveur directement.
+Catégories : Web, Crypto, Réseau, Système. Format des flags :
+`CyberDojo{...}`.
 
-## Comptes de démonstration
+## Prérequis
 
-Mot de passe unique : **`CyberDojo!2026`**
+- PHP 8.2.12 ou supérieur, avec `ZipArchive`
+- MariaDB 10.4+ ou MySQL 8+
+- Composer 2
+- XAMPP recommandé sous Windows
 
-| E-mail | Rôle | Accès CTF |
-| --- | --- | --- |
-| `admin@cyberdojo.local` | Commandant | Tous les CTF |
-| `elite@cyberdojo.local` | Trainee_01 (parcours validé) | Tous les CTF |
-| `member@cyberdojo.local` | Trainee_02 (non certifié) | **Aucun** : boutons verrouillés, CTF en 403 |
+## Installation
 
-## Espace joueur CTF
+1. Créer la base et configurer `.env.local` :
 
-Après connexion, le bureau contient uniquement les applications CTF utiles :
-**Mes cours**, **Mes challenges**, **Mes missions**, **Mon classement**,
-**Mes certificats**, **Mon profil** et **Déconnexion**. Chaque icône ouvre une
-vraie fenêtre avec le contenu correspondant ; la barre des tâches permet de
-basculer, réduire, agrandir et fermer les fenêtres. Le bureau est responsive et
-utilisable au clavier.
+   ```dotenv
+   APP_ENV=dev
+   APP_SECRET=<valeur aléatoire>
+   DATABASE_URL="mysql://root:@127.0.0.1:3306/cyberdojo_ctf?serverVersion=10.4.32-MariaDB&charset=utf8mb4"
+   ```
 
-## Console admin CTF
+2. Installer les dépendances :
 
-Le commandant (`admin@cyberdojo.local`) dispose d’un lien **Admin CTF** dans la
-barre supérieure. La console `/admin/ctf` affiche les missions, les agents et leur
-progression, les invitations avec leur état réel (En attente, Email envoyé,
-Acceptée, Expirée, Révoquée, Échec d’envoi), les cours/épreuves qui définissent
-les conditions de certification et tous les certificats délivrés. Elle permet de
-modifier/activer une mission, renvoyer ou révoquer une invitation et publier/masquer
-un cours ou une épreuve. Aucune attribution manuelle de certificat n’est proposée.
+   ```powershell
+   composer install
+   ```
 
-## Parcours de jeu
+3. Créer le schéma et charger les données de démonstration :
 
-1. **Mes cours** : lisez les cours, validez les modules, recevez vos certificats.
-2. **Mes challenges** : résolvez les épreuves et soumettez les flags (`CYBERDOJO{...}`).
-3. **Mes missions** : seules les CTF autorisées sont accessibles. Créez une équipe
-   (2 agents minimum) ou jouez en solo.
-4. **Invitation externe** : depuis une mission, « Inviter un agent externe ».
-   Le lien n'ouvre que cette CTF et **ne demande jamais de ressaisir l'e-mail** :
-   il est lu depuis l'invitation enregistrée en base. Le capitaine reçoit une
-   confirmation après acceptation.
+   ```powershell
+   php bin/console doctrine:database:create --if-not-exists
+   php bin/console doctrine:migrations:migrate --no-interaction
+   php bin/console doctrine:fixtures:load --group=ctf --no-interaction
+   ```
 
-## Invitations EmailJS (à configurer par vous)
+4. Lancer le serveur local :
 
-Les invitations partent via **EmailJS** depuis le serveur Symfony. Aucune clé
-privée n'est envoyée au navigateur.
+   ```powershell
+   php -S 127.0.0.1:8000 -t public public/index.php
+   ```
 
-1. Créez un service EmailJS et un template d'e-mail dans votre compte EmailJS.
-2. Copiez `.env` vers `.env.local`, puis renseignez :
+   Ouvrir <http://127.0.0.1:8000>.
 
-```dotenv
-EMAILJS_SERVICE_ID="service_xxxxxxx"
-EMAILJS_TEMPLATE_ID="template_xxxxxxx"
-EMAILJS_PUBLIC_KEY="votre_cle_publique"
-EMAILJS_PRIVATE_KEY="votre_cle_privee"   # optionnelle ; la clé publique est utilisée si absente
-EMAILJS_FROM_EMAIL="dojo@cyberdojo.local"
-```
+   > `public/index.php` est aussi utilisé comme routeur : c'est nécessaire avec
+   > le serveur intégré de PHP pour que `/assets/*` (AssetMapper) soit servi.
+   > Sous Apache/XAMPP, le `.htaccess` de `public/` s'en charge.
 
-3. Dans le template EmailJS, ajoutez les variables :
+> Les fixtures recréent les comptes, les missions et les documents. Les
+> artefacts sont générés dans `var/ctf-artifacts`, puis copiés dans
+> `var/ctf-files` (hors racine web) et servis par `/ctf/fichier/{id}`.
 
-```text
-{{to_email}}, {{to_name}}, {{from_name}}, {{ctf_name}}, {{team_name}},
-{{invitation_message}}, {{accept_url}}, {{expiration_date}}, {{reply_to}}
-```
+## Compte de démonstration
 
-Le bouton du template doit utiliser `{{accept_url}}` avec un libellé
-« ACCEPTER L'INVITATION ». La date d'expiration utilise `{{expiration_date}}`.
+- Agent : `agent@cyberdojo.test` / `password`
+- Capitaine d’équipe : `neomatrix@cyberdojo.test` / `password`
+- Autres joueurs : `cypherbyte@cyberdojo.test`,
+  `packetwhisper@cyberdojo.test`, `kali_queen@cyberdojo.test`,
+  `0xlupin@cyberdojo.test`, `nullbyte@cyberdojo.test`,
+  `packetfox@cyberdojo.test`, `sudosandwich@cyberdojo.test` — mot de passe
+  `password`.
 
-4. Videz le cache : `php bin/console cache:clear`.
+L’équipe **Code Crusaders** existe avec le code d’invitation `CRUSADER`.
 
-Sans ces variables, l'application **n'affiche aucun succès trompeur** : l'invitation
-est enregistrée avec l'état « Échec d'envoi » et un message vous invite à configurer
-EmailJS ou à utiliser le lien affiché dans la mission.
+## Vérifications utiles
 
-### Vérification locale sans EmailJS
-
-`MAILER_DSN=cyberdojo://mailbox` écrit une copie locale des courriels dans
-`var/mail/*.eml`, consultables sur **`/courrier`**. Cela permet de tester le
-parcours d'acceptation sans service externe. Pour un vrai SMTP local :
-
-```dotenv
-MAILER_DSN="smtp://127.0.0.1:1025"
-```
-
-Mailpit est fourni dans `compose.yaml` (`docker compose up -d`, interface sur
-`http://127.0.0.1:8025`).
-
-## Certificats
-
-Les certificats sont délivrés automatiquement après validation réelle des
-modules/cours ou à la fin d'une CTF, sans doublon. L'espace **Mes certificats**
-affiche tous vos certificats, permet l'aperçu en grand format, le téléchargement
-individuel en PDF et le téléchargement groupé en ZIP des certificats sélectionnés.
-Un joueur ne peut voir ou télécharger que ses propres certificats.
-
-## Vérifications
-
-```bash
-# Si la base de test a été supprimée :
-# php bin/console doctrine:migrations:migrate --env=test --no-interaction
-php vendor/bin/phpunit --colors=never
-php bin/console doctrine:schema:validate --env=test
-php bin/console lint:container
+```powershell
 php bin/console lint:twig templates
+php bin/console lint:container
+php bin/console doctrine:schema:validate
+php bin/console cache:clear
 ```
 
-## Modèle métier
+## Notes de sécurité
 
-`Lab`, `LabSession`, `StatutSession`, `Cours`, `Challenge`, `Badge` (unique par
-agent), `Equipe` (capacité = sessions confirmées simultanées), `InvitationEquipe`,
-`ParticipationCtf` et `Certificat` (note `0..1` après fin). Le certificat final
-international porte le nom de l'agent et **CyberDojo**.
+- Les flags ne sont jamais stockés en clair.
+- Les soumissions sont limitées à 5 tentatives par minute et par agent.
+- Les formulaires utilisent la protection CSRF de Symfony.
+- Les documents sont stockés hors de `public/` et nécessitent une session
+  authentifiée pour être téléchargés.

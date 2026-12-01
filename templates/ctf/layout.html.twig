@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+{% import 'ctf/_icones.html.twig' as ico %}
+
+{% block title %}[CTF] Arena v1.0 – CyberDojo{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/ctf.css') }}">
+{% endblock %}
+
+{% block body %}
+<div class="rig" data-controller="ctf-terminal" data-ctf-terminal-exit-url-value="{{ path('app_home') }}">
+    <div class="bezel">
+        <div class="screen crt">
+            {% block screen %}
+                <div class="titlebar">
+                    <span class="ico">&gt;_</span>
+                    <h1>[CTF] Arena v1.0</h1>
+                    <a class="wbtn" href="{{ path('app_ctf_bureau') }}" aria-label="Accueil du terminal">_</a>
+                    <a class="wbtn" href="{{ path('app_ctf_missions') }}" aria-label="Missions">▢</a>
+                    <a class="wbtn x" href="{{ path('app_home') }}" aria-label="Fermer le terminal">✕</a>
+                </div>
+                <div class="win">
+                    <nav class="side" aria-label="Navigation du terminal">
+                        <a class="nav {{ section|default('') == 'bureau' ? 'on' }}" href="{{ path('app_ctf_bureau') }}" {{ section|default('') == 'bureau' ? 'aria-current="page"' }}>{{ ico.nav('bureau') }}<span>Mon bureau</span></a>
+                        <a class="nav {{ section|default('') == 'equipe' ? 'on' }}" href="{{ path('app_ctf_equipe') }}" {{ section|default('') == 'equipe' ? 'aria-current="page"' }}>{{ ico.nav('equipe') }}<span>Mon équipe</span></a>
+                        <a class="nav {{ section|default('') == 'missions' ? 'on' }}" href="{{ path('app_ctf_missions') }}" {{ section|default('') == 'missions' ? 'aria-current="page"' }}>{{ ico.nav('missions') }}<span>Mes missions</span></a>
+                    </nav>
+                    <div class="main"><div class="pane">{% block contenu %}{% endblock %}</div></div>
+                </div>
+            {% endblock %}
+            {% include 'ctf/_flashes.html.twig' %}
+        </div>
+    </div>
+    <div class="base">
+        <div style="display:flex;align-items:center"><div class="vents"><i></i><i></i><i></i><i></i><i></i></div><span class="led"></span></div>
+        <svg class="shield" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 3 56 12v20c0 14-10 24-24 29C18 56 8 46 8 32V12z" fill="#1d1450" stroke="#8d78e0" stroke-width="3"/><path d="M32 9 50 16v16c0 10-7 18-18 22C21 50 14 42 14 32V16z" fill="#2a1d63" stroke="#4f3da6" stroke-width="2"/><rect x="23" y="29" width="18" height="14" rx="2" fill="none" stroke="#c8baf5" stroke-width="3"/><path d="M26 29v-5a6 6 0 0 1 12 0v5" fill="none" stroke="#c8baf5" stroke-width="3"/></svg>
+        <div style="display:flex;align-items:center"><span class="led" style="animation-delay:1s"></span><div class="vents" style="margin-left:12px"><i></i><i></i><i></i><i></i><i></i></div></div>
+        <a class="exit" href="{{ path('app_home') }}" data-ctf-terminal-target="exit"><kbd>E</kbd> Exit Terminal</a>
+    </div>
+</div>
+{% endblock %}

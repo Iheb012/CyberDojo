@@ -2,18 +2,17 @@
 
 namespace App\Service;
 
-use App\Entity\Challenge;
-
 final class FlagChecker
 {
-    /** Flags are stored hashed, never in clear text. */
+    /** Les flags sont stockés hachés, jamais en clair. */
     public function hash(string $flag): string
     {
-        return password_hash($flag, PASSWORD_DEFAULT);
+        return password_hash($flag, \PASSWORD_DEFAULT);
     }
 
-    public function check(Challenge $challenge, string $submitted): bool
+    /** Compare un flag saisi à un hash stocké. */
+    public function matches(string $flagHash, string $submitted): bool
     {
-        return password_verify(trim($submitted), $challenge->getFlagHash());
+        return password_verify(trim($submitted), $flagHash);
     }
 }

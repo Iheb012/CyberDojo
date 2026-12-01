@@ -1,0 +1,22 @@
+{% extends 'ctf/public_layout.html.twig' %}
+
+{% block contenu %}
+<div class="auth-wrap">
+    <p class="auth-kicker">// TERMINAL SÉCURISÉ — ACCÈS PUBLIC</p>
+    <h1 class="auth-title">CYBERDOJO<span>CTF</span></h1>
+    <p class="auth-sub">Capture The Flag · Arena v1.0</p>
+
+    <div class="card auth-card">
+        <p class="auth-line">&gt; Initialisation du terminal…</p>
+        <p class="auth-line">&gt; 13 épreuves · 2 missions · 1125 points</p>
+        <p class="auth-line">&gt; Format des flags : <b>CyberDojo{...}</b></p>
+        <div class="auth-actions">
+            <a class="btn big" href="{{ path('app_login') }}">SE CONNECTER</a>
+            <a class="btn big" href="{{ path('app_register') }}">CRÉER UN COMPTE</a>
+        </div>
+        <p class="hint auth-note">Niveau débutant — chaque épreuve fournit ses fichiers et son énoncé complet.</p>
+    </div>
+
+    <div class="auth-strip"><span class="led"></span> SYSTEM ONLINE <span class="auth-strip-sep">|</span> FORMAT CYBERDOJO{...}</div>
+</div>
+{% endblock %}

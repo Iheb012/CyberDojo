@@ -18,3 +18,8 @@
 /public/assets/
 /assets/vendor/
 ###< symfony/asset-mapper ###
+
+###> ctf-arena ###
+/public/uploads/ctf-avatars/*
+!/public/uploads/ctf-avatars/.gitkeep
+###< ctf-arena ###

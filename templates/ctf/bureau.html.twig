@@ -1,0 +1,55 @@
+{% extends 'ctf/layout.html.twig' %}
+{% import 'ctf/_icones.html.twig' as ico %}
+{% form_theme form 'ctf/_form_theme.html.twig' %}
+
+{% block contenu %}
+<div data-controller="ctf-dialog" data-ctf-dialog-auto-value="{{ edition ? 'dlg-profil' }}">
+    <div class="desk">
+        <div class="avatar">
+            {{ ctf_avatar(profil) }}
+            <svg class="drone" viewBox="0 0 32 20" shape-rendering="crispEdges" aria-hidden="true"><rect x="4" y="3" width="6" height="2" fill="#6ec"/><rect x="22" y="3" width="6" height="2" fill="#6ec"/><rect x="9" y="6" width="14" height="8" fill="#1d6070"/><rect x="11" y="8" width="10" height="4" fill="#35e6ee"/><rect x="14" y="14" width="4" height="3" fill="#134b58"/></svg>
+        </div>
+        <div class="info">
+            <dl>
+                <dt>Prénom :</dt><dd>{{ profil.prenom }}</dd>
+                <dt>Nom :</dt><dd>{{ profil.nom }}</dd>
+                <dt>CTF participés :</dt><dd>{{ stats.participes }}</dd>
+                <dt>Victoires :</dt><dd>{{ stats.victoires }}</dd>
+                <dt>Rang moyen :</dt><dd>{{ stats.rangMoyen is null ? '—' : stats.rangMoyen|number_format(1, '.', '') }}</dd>
+                <dt>Équipes rejointes :</dt><dd>{{ stats.equipes ? stats.equipes|join(', ') : '—' }}</dd>
+            </dl>
+            <div class="badges">
+                {% for badge in stats.badges %}
+                    <div class="badge">{{ ico.medaille(badge.code) }}{{ badge.label }}</div>
+                {% else %}
+                    <p class="hint">Terminez des missions pour gagner vos premiers badges.</p>
+                {% endfor %}
+            </div>
+            <div class="center"><button type="button" class="btn big" data-action="ctf-dialog#open" data-ctf-dialog-id-param="dlg-profil">Modifier le profil</button></div>
+        </div>
+    </div>
+
+    <dialog class="dlg" id="dlg-profil" data-action="click->ctf-dialog#backdrop">
+        <h3>Modifier le profil</h3>
+        {{ form_start(form, {attr: {class: 'dform', enctype: 'multipart/form-data', 'data-controller': 'ctf-avatar'}}) }}
+            {{ form_row(form.prenom) }}
+            {{ form_row(form.nom) }}
+            <p class="mut">Choisir un avatar</p>
+            <div class="picks">
+                {% for choix in form.avatar %}
+                    <label class="pick" for="{{ choix.vars.id }}" title="{{ choix.vars.label }}">
+                        {{ form_widget(choix, {attr: {class: 'sr'}}) }}{{ ctf_avatar_preset(choix.vars.value) }}
+                    </label>
+                {% endfor %}
+            </div>
+            {{ form_errors(form.avatar) }}
+            {{ form_row(form.photo) }}
+            {% if profil.photo %}<label class="hint">{{ form_widget(form.retirerPhoto) }} {{ form.retirerPhoto.vars.label }}</label>{% else %}{% do form.retirerPhoto.setRendered %}{% endif %}
+            <div class="acts">
+                <button type="button" class="btn sm" data-action="ctf-dialog#close">Annuler</button>
+                <button type="submit" class="btn sm">Enregistrer</button>
+            </div>
+        {{ form_end(form) }}
+    </dialog>
+</div>
+{% endblock %}

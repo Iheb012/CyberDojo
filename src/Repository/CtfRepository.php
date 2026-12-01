@@ -14,9 +14,18 @@ class CtfRepository extends ServiceEntityRepository
         parent::__construct($registry, Ctf::class);
     }
 
-    /** @return list<Ctf> */
-    public function findActives(): array
+    /**
+     * Toutes les missions publiées avec leurs défis (une seule requête, pas de N+1).
+     *
+     * @return list<Ctf>
+     */
+    public function findPubliees(): array
     {
-        return $this->findBy(['actif' => true], ['createdAt' => 'DESC']);
+        return $this->createQueryBuilder('c')
+            ->addSelect('d')
+            ->leftJoin('c.defis', 'd')
+            ->orderBy('c.publieLe', 'ASC')->addOrderBy('c.id', 'ASC')->addOrderBy('d.position', 'ASC')
+            ->getQuery()
+            ->getResult();
     }
 }
