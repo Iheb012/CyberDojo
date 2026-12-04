@@ -1,0 +1,27 @@
+{# Thème de formulaire du terminal CTF : champs stylés, erreurs sous le champ. #}
+{% extends 'form_div_layout.html.twig' %}
+
+{% block form_row -%}
+    <div class="frow">{{ form_label(form) }}<div>{{ form_widget(form) }}{{ form_errors(form) }}</div></div>
+{%- endblock %}
+
+{% block form_widget_simple -%}
+    {%- set attr = attr|merge({class: (attr.class|default('') ~ ' field')|trim}) -%}
+    {{- parent() -}}
+{%- endblock %}
+
+{% block textarea_widget -%}
+    {%- set attr = attr|merge({class: (attr.class|default('') ~ ' field')|trim}) -%}
+    {{- parent() -}}
+{%- endblock %}
+
+{% block choice_widget_collapsed -%}
+    {%- set attr = attr|merge({class: (attr.class|default('') ~ ' field')|trim}) -%}
+    {{- parent() -}}
+{%- endblock %}
+
+{% block form_errors -%}
+    {%- if errors|length > 0 -%}
+        <ul class="ferr">{% for error in errors %}<li>{{ error.message }}</li>{% endfor %}</ul>
+    {%- endif -%}
+{%- endblock %}

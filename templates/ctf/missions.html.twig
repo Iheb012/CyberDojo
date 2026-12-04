@@ -1,0 +1,48 @@
+{% extends 'ctf/layout.html.twig' %}
+{% import 'ctf/_icones.html.twig' as ico %}
+
+{% block contenu %}
+<div class="card hdr">
+    <h2 style="font-size:40px">CTF Arena</h2>
+    <p class="mut">Missions opérationnelles, en solo ou en équipe (2 agents minimum).</p>
+    <div class="row">
+        {% if peut_construire %}
+            <a class="btn" href="{{ path('app_ctf_construire') }}">+ CONSTRUIRE UNE CTF</a>
+            <span class="mut" style="font-size:16px">Vous avez validé le parcours : la construction est autorisée.</span>
+        {% else %}
+            <span class="btn off-btn" aria-disabled="true">+ CONSTRUIRE UNE CTF</span>
+            <span class="mut" style="font-size:16px">Terminez une mission pour débloquer la construction.</span>
+        {% endif %}
+    </div>
+</div>
+
+<div class="missions">
+    {% for mission in missions %}
+        {% set p = participations[mission.id]|default(null) %}
+        {% set statut = p ? p.statut : null %}
+        {% set diff = mission.difficulte %}
+        <article class="mission" style="animation-delay:{{ loop.index0 * 0.06 }}s">
+            {{ ico.mission(mission.icone) }}
+            <h3>{{ mission.titre }}</h3>
+            <div class="diff">
+                <span class="tag {{ {facile: 't-g', moyenne: 't-o', difficile: 't-r'}[diff.value] }}">Difficulté :</span>
+                <span class="{{ {facile: 'pts-e', moyenne: 'pts-m', difficile: 'pts-h'}[diff.value] }}">{{ diff.label }} : {{ mission.totalPoints }} pts</span>
+            </div>
+            <p>{{ mission.description }}</p>
+            <div class="row" style="gap:10px">
+                <form method="post" action="{{ path('app_ctf_entrer', {id: mission.id}) }}" class="mini">
+                    <input type="hidden" name="_token" value="{{ csrf_token('ctf_entrer') }}">
+                    <button class="btn sm" type="submit">ENTRER</button>
+                </form>
+                <span class="mut" style="font-size:15px">Gestion</span>
+                {% if statut and statut.value == 'termine' %}<span class="status s-fin">{{ statut.label }}</span>
+                {% elseif statut %}<span class="status s-cours">{{ statut.label }}</span>
+                {% else %}<span class="status s-dispo">DISPONIBLE</span>{% endif %}
+            </div>
+            {% if mission.agentsMin > 1 %}<span class="hint">{{ mission.agentsMin }} agents minimum</span>{% endif %}
+        </article>
+    {% else %}
+        <p class="mut">Aucune mission publiée pour le moment.</p>
+    {% endfor %}
+</div>
+{% endblock %}
