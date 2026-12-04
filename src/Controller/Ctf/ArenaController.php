@@ -6,6 +6,7 @@ use App\Entity\Ctf;
 use App\Entity\User;
 use App\Enum\CtfCategorie;
 use App\Repository\CtfParticipationRepository;
+use App\Repository\CtfRepository;
 use App\Repository\CtfSoumissionRepository;
 use App\Repository\ProfilCtfRepository;
 use App\Service\Ctf\ProfilCtfService;
@@ -19,6 +20,17 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_USER')]
 final class ArenaController extends AbstractController
 {
+    /** Poste du jeu (ctf-01..04) : ouvre l'arène de la n-ième mission publiée, sinon la liste des missions. */
+    #[Route('/ctf/poste/{n<[1-9]\d*>}', name: 'app_ctf_poste', methods: ['GET'])]
+    public function poste(int $n, CtfRepository $ctfs): Response
+    {
+        $mission = $ctfs->findPubliees()[$n - 1] ?? null;
+
+        return null === $mission
+            ? $this->redirectToRoute('app_ctf_missions')
+            : $this->redirectToRoute('app_ctf_arene', ['id' => $mission->getId()]);
+    }
+
     #[Route('/ctf/arene/{id<\d+>}', name: 'app_ctf_arene', methods: ['GET'])]
     public function index(Ctf $ctf, #[CurrentUser] User $user, CtfParticipationRepository $participations, CtfSoumissionRepository $soumissions, ProfilCtfRepository $profils, ProfilCtfService $profilService): Response
     {

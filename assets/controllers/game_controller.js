@@ -65,6 +65,13 @@ function isSafeUrl(url) {
     && ((url.startsWith('/') && !url.startsWith('//')) || /^https?:\/\//i.test(url));
 }
 
+/** CTF room computers: "system" opens the terminal desk, ctf-01..04 open a mission arena. */
+function ctfWindowUrl(id) {
+  if (id === 'system') return '/ctf';
+  const match = /^ctf-0([1-4])$/.exec(id ?? '');
+  return match ? `/ctf/poste/${match[1]}` : null;
+}
+
 export default class extends Controller {
   static targets = ['canvas', 'title', 'hint', 'stage', 'progress', 'progressBar', 'loader', 'musicButton'];
   static values = {
@@ -512,6 +519,11 @@ export default class extends Controller {
       this.openTerminal();
       return;
     }
+    const ctfUrl = target.kind === 'interactable' ? ctfWindowUrl(target.data?.id) : null;
+    if (ctfUrl) {
+      this.openCtfWindow(ctfUrl);
+      return;
+    }
     this.engine.setMessage?.(target.title ?? '');
   }
 
@@ -768,6 +780,35 @@ export default class extends Controller {
     }
     this.engine?.setVariant?.(id);
     return true;
+  }
+
+  // --- CTF room: the CTF terminal shown as a window (same-origin iframe) ---
+
+  openCtfWindow(url) {
+    if (this.overlay || this.opening) return;
+    this.input.clear();
+    const overlay = document.createElement('div');
+    overlay.className = 'game-overlay is-ctf';
+    const panel = document.createElement('div');
+    panel.className = 'game-ctf-panel';
+    const frame = document.createElement('iframe');
+    frame.className = 'game-ctf-frame';
+    frame.title = 'CTF Arena';
+    frame.src = url;
+    panel.appendChild(frame);
+    overlay.appendChild(panel);
+    overlay.addEventListener('pointerdown', (event) => {
+      if (event.target === overlay) this.closeOverlay();
+    });
+    const onMessage = (event) => {
+      if (event.origin !== window.location.origin || event.source !== frame.contentWindow) return;
+      if (event.data?.source === 'ctf-terminal' && event.data.type === 'exit') this.closeOverlay();
+    };
+    window.addEventListener('message', onMessage);
+    this.overlay = overlay;
+    this.overlayCleanup = () => window.removeEventListener('message', onMessage);
+    this.element.appendChild(overlay);
+    frame.addEventListener('load', () => frame.contentWindow?.focus());
   }
 
   // --- dojo computer: terminal window ---
