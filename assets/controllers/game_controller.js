@@ -724,9 +724,9 @@ export default class extends Controller {
     const wearCanvas = canvasOf(192, 'Skin équipé');
     const wear = el('div', 'shop-wear');
     wear.append(el('span', 'shop-platform'), wearCanvas);
-    const walletAmount = el('span');
-    const wallet = el('div', 'shop-wallet');
-    wallet.append(coinIcon(), walletAmount);
+    // Name plate under the portrait. It also covers the balance box painted in the artwork, so the
+    // balance is only shown once, in the header.
+    const wearName = el('div', 'shop-wearname');
 
     // --- centre: the grid and its pages ---
     const grid = el('div', 'shop-grid');
@@ -756,7 +756,7 @@ export default class extends Controller {
     const buy = el('div', 'shop-buy');
     buy.append(priceRow, action);
 
-    panel.append(topBalance, closeX, ...tabHits, pager, wear, wallet, grid, detail, buy, status);
+    panel.append(topBalance, closeX, ...tabHits, pager, wear, wearName, grid, detail, buy, status);
     overlay.append(panel);
 
     // --- state ---
@@ -813,7 +813,7 @@ export default class extends Controller {
       detailCanvas.setAttribute('aria-label', variant.name ?? id);
       detailName.textContent = variant.name ?? id;
       detailDesc.textContent = variant.description || SHOP.description;
-      if (owned) priceRow.replaceChildren(el('span', 'shop-owned', equipped ? SHOP.equipped : SHOP.owned));
+      if (owned) priceRow.replaceChildren(el('span', 'shop-owned', SHOP.owned));
       else priceRow.replaceChildren(coinIcon(), el('span', '', String(price)));
       action.textContent = equipped ? SHOP.equipped : owned ? SHOP.equip : SHOP.purchase;
       action.disabled = equipped;
@@ -822,7 +822,7 @@ export default class extends Controller {
 
     const renderAll = () => {
       topAmount.textContent = String(this.coins);
-      walletAmount.textContent = String(this.coins);
+      wearName.textContent = config.variants[this.character.variantId]?.name ?? '';
       paint(wearCanvas, this.character.variantId);
       renderGrid();
       renderDetail();
