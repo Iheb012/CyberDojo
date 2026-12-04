@@ -28,4 +28,12 @@ class CtfRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    /** @return list<Ctf> dernières missions publiées (annonces) */
+    public function dernieresPubliees(int $limite = 8): array
+    {
+        return $this->createQueryBuilder('c')
+            ->orderBy('c.publieLe', 'DESC')->addOrderBy('c.id', 'DESC')
+            ->setMaxResults($limite)->getQuery()->getResult();
+    }
 }

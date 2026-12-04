@@ -26,10 +26,13 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class MissionController extends AbstractController
 {
     #[Route('', name: 'app_ctf_missions', methods: ['GET'])]
-    public function index(#[CurrentUser] User $user, CtfRepository $ctfs, CtfParticipationRepository $participations): Response
+    public function index(Request $request, #[CurrentUser] User $user, CtfRepository $ctfs, CtfParticipationRepository $participations): Response
     {
+        $poste = $request->query->getInt('poste');
+
         return $this->render('ctf/missions.html.twig', [
             'section' => 'missions',
+            'poste_attribue' => $poste >= 1 && $poste <= 4 ? $poste : null,
             'missions' => $ctfs->findPubliees(),
             'participations' => $participations->indexeesParCtf($user),
             'peut_construire' => $this->isGranted(CtfVoter::CONSTRUIRE),
@@ -63,13 +66,14 @@ final class MissionController extends AbstractController
             throw $this->createAccessDeniedException('Jeton CSRF invalide.');
         }
         try {
-            $progression->demarrer($user, $ctf);
+            $participation = $progression->demarrer($user, $ctf);
         } catch (CtfException $e) {
             $this->addFlash('erreur', $e->getMessage());
 
             return $this->redirectToRoute('app_ctf_missions');
         }
 
-        return $this->redirectToRoute('app_ctf_arene', ['id' => $ctf->getId()]);
+        // L'arène ne s'ouvre que sur l'ordinateur attribué : on annonce son numéro.
+        return $this->redirectToRoute('app_ctf_missions', ['poste' => $participation->getPoste()]);
     }
 }

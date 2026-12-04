@@ -7,6 +7,7 @@ use App\Entity\CtfDefi;
 use App\Entity\CtfParticipation;
 use App\Entity\CtfSoumission;
 use App\Entity\User;
+use App\Enum\CtfCategorie;
 use App\Enum\CtfStatut;
 use App\Exception\CtfException;
 use App\Repository\CtfParticipationRepository;
@@ -24,14 +25,25 @@ final class CtfProgression
         private readonly CtfParticipationRepository $participations,
         private readonly CtfSoumissionRepository $soumissions,
         private readonly EquipeService $equipes,
+        private readonly PosteService $postes,
     ) {
     }
 
-    /** Le joueur entre dans la mission (idempotent). Une mission « en équipe » exige assez d'agents. */
+    /**
+     * Le joueur entre dans la mission (idempotent) et reçoit un poste de la salle (1 à 4).
+     * Une mission « en équipe » exige assez d'agents.
+     */
     public function demarrer(User $user, Ctf $ctf): CtfParticipation
     {
+        if ($ctf->estTermine()) {
+            throw new CtfException('Cette mission est terminée.', 409);
+        }
         $existante = $this->participations->findOneFor($user, $ctf);
         if (null !== $existante) {
+            if (CtfStatut::EnCours === $existante->getStatut() && null === $existante->getPoste()) {
+                $this->postes->attribuer($existante);
+            }
+
             return $existante;
         }
         if ($ctf->getDefis()->isEmpty()) {
@@ -40,10 +52,41 @@ final class CtfProgression
         $this->exigerAgents($user, $ctf);
 
         $participation = new CtfParticipation($user, $ctf);
-        $this->entityManager->persist($participation);
-        $this->entityManager->flush();
+        $this->postes->attribuer($participation); // persiste et enregistre
 
         return $participation;
+    }
+
+    /**
+     * Avancement de l'équipe du joueur (ou du joueur seul) par catégorie de la mission.
+     *
+     * @return list<array{cat: string, label: string, resolus: int, total: int, pct: int}>
+     */
+    public function progressionParCategorie(User $user, Ctf $ctf): array
+    {
+        $equipe = $this->equipes->equipeDe($user);
+        $joueurs = [$user];
+        if (null !== $equipe) {
+            $joueurs = array_values(array_filter(array_map(static fn ($m) => $m->getUser(), $equipe->membresActifs())));
+        }
+        $resolus = $this->soumissions->defisResolusPar($joueurs, $ctf);
+
+        $parCat = [];
+        foreach (CtfCategorie::cases() as $cat) {
+            $parCat[$cat->value] = ['cat' => $cat->value, 'label' => $cat->label(), 'resolus' => 0, 'total' => 0, 'pct' => 0];
+        }
+        foreach ($ctf->getDefis() as $defi) {
+            $cat = $defi->getCategorie();
+            ++$parCat[$cat->value]['total'];
+            if (isset($resolus[$defi->getId()])) {
+                ++$parCat[$cat->value]['resolus'];
+            }
+        }
+        foreach ($parCat as &$ligne) {
+            $ligne['pct'] = $ligne['total'] > 0 ? (int) round($ligne['resolus'] / $ligne['total'] * 100) : 0;
+        }
+
+        return array_values($parCat);
     }
 
     /**
@@ -57,8 +100,11 @@ final class CtfProgression
         $participation = $this->participations->findOneFor($user, $ctf)
             ?? throw new CtfException('Entrez dans la mission avant de soumettre un flag.', 403);
 
-        if (null !== $ctf->getFinLe() && $ctf->getFinLe() < new \DateTimeImmutable()) {
-            throw new CtfException('Cette mission est terminée.', 409);
+        if (!$ctf->estCommence()) {
+            throw new CtfException('La mission n’a pas encore commencé.', 409);
+        }
+        if ($ctf->estTermine()) {
+            throw new CtfException('Time is up : cette mission est terminée.', 409);
         }
         $correct = $this->flagChecker->matches($defi->getFlagHash(), $flag);
 
@@ -97,6 +143,7 @@ final class CtfProgression
                 'total' => $participation->getPoints(),
                 'termine' => $termine,
                 'rang' => $participation->getRang(),
+                'progression' => $this->progressionParCategorie($user, $ctf),
             ];
         });
     }

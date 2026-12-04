@@ -2,13 +2,13 @@
 
 namespace App\Controller\Ctf;
 
-use App\Entity\Ctf;
+use App\Entity\CtfParticipation;
 use App\Entity\User;
 use App\Enum\CtfCategorie;
 use App\Repository\CtfParticipationRepository;
-use App\Repository\CtfRepository;
 use App\Repository\CtfSoumissionRepository;
 use App\Repository\ProfilCtfRepository;
+use App\Service\Ctf\CtfProgression;
 use App\Service\Ctf\ProfilCtfService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,24 +16,61 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-/** L'arène d'une mission : radar, défis, scoreboard. Lecture seule tant que le joueur n'est pas entré. */
+/**
+ * L'arène d'une mission, uniquement sur les ordinateurs ctf-01 à ctf-04 de la salle CTF : le joueur
+ * y accède avec le poste que « Mes missions → Entrer » lui a attribué, une fois la CTF commencée
+ * (sinon un compte à rebours s'affiche) et jusqu'à sa fin (« Time is up »).
+ */
 #[IsGranted('ROLE_USER')]
 final class ArenaController extends AbstractController
 {
-    /** Poste du jeu (ctf-01..04) : ouvre l'arène de la n-ième mission publiée, sinon la liste des missions. */
-    #[Route('/ctf/poste/{n<[1-9]\d*>}', name: 'app_ctf_poste', methods: ['GET'])]
-    public function poste(int $n, CtfRepository $ctfs): Response
-    {
-        $mission = $ctfs->findPubliees()[$n - 1] ?? null;
+    #[Route('/ctf/poste/{n<[1-4]>}', name: 'app_ctf_poste', methods: ['GET'])]
+    public function poste(
+        int $n,
+        #[CurrentUser] User $user,
+        CtfParticipationRepository $participations,
+        CtfSoumissionRepository $soumissions,
+        ProfilCtfRepository $profils,
+        ProfilCtfService $profilService,
+        CtfProgression $progression,
+    ): Response {
+        $participation = $participations->enCoursSurPoste($user, $n);
+        if (null === $participation) {
+            return $this->render('ctf/poste_libre.html.twig', [
+                'section' => '',
+                'poste' => $n,
+                'mes_postes' => $participations->postesDuJoueur($user),
+            ]);
+        }
 
-        return null === $mission
-            ? $this->redirectToRoute('app_ctf_missions')
-            : $this->redirectToRoute('app_ctf_arene', ['id' => $mission->getId()]);
+        $ctf = $participation->getCtf() ?? throw $this->createNotFoundException();
+        $now = new \DateTimeImmutable();
+        if ($ctf->estTermine($now)) {
+            return $this->render('ctf/temps_ecoule.html.twig', ['section' => '', 'ctf' => $ctf, 'poste' => $n]);
+        }
+        if (!$ctf->estCommence($now)) {
+            return $this->render('ctf/attente.html.twig', [
+                'section' => '',
+                'ctf' => $ctf,
+                'poste' => $n,
+                'secondes' => max(1, $ctf->debutEffectif()->getTimestamp() - $now->getTimestamp()),
+            ]);
+        }
+
+        return $this->arene($participation, $user, $n, $participations, $soumissions, $profils, $profilService, $progression);
     }
 
-    #[Route('/ctf/arene/{id<\d+>}', name: 'app_ctf_arene', methods: ['GET'])]
-    public function index(Ctf $ctf, #[CurrentUser] User $user, CtfParticipationRepository $participations, CtfSoumissionRepository $soumissions, ProfilCtfRepository $profils, ProfilCtfService $profilService): Response
-    {
+    private function arene(
+        CtfParticipation $participation,
+        User $user,
+        int $poste,
+        CtfParticipationRepository $participations,
+        CtfSoumissionRepository $soumissions,
+        ProfilCtfRepository $profils,
+        ProfilCtfService $profilService,
+        CtfProgression $progression,
+    ): Response {
+        $ctf = $participation->getCtf();
         $classement = $participations->classement($ctf);
         $rang = null;
         foreach ($classement as $i => $ligne) {
@@ -52,13 +89,15 @@ final class ArenaController extends AbstractController
             'noms' => $noms,
             'section' => 'missions',
             'ctf' => $ctf,
-            'participation' => $participations->findOneFor($user, $ctf),
+            'poste' => $poste,
+            'participation' => $participation,
             'resolus' => $soumissions->defisResolus($user, $ctf),
             'resolutions' => $soumissions->resolutionsParDefi($ctf),
             'classement' => $classement,
             'rang' => $rang,
             'moi' => $user,
             'categories' => CtfCategorie::cases(),
+            'progression' => $progression->progressionParCategorie($user, $ctf),
         ]);
     }
 }

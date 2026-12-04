@@ -84,4 +84,60 @@ class CtfParticipationRepository extends ServiceEntityRepository
             ->orderBy('p.points', 'DESC')->addOrderBy('p.debuteLe', 'ASC')
             ->getQuery()->getResult();
     }
+
+    /** @return array<int, int> poste => id du joueur, pour les missions en cours et non expirées */
+    public function postesOccupes(): array
+    {
+        $rows = $this->createQueryBuilder('p')
+            ->select('p.poste AS poste', 'IDENTITY(p.user) AS uid')
+            ->join('p.ctf', 'c')
+            ->andWhere('p.poste IS NOT NULL')->andWhere('p.statut = :statut')
+            ->andWhere('c.finLe IS NULL OR c.finLe > :now')
+            ->setParameter('statut', CtfStatut::EnCours->value)->setParameter('now', new \DateTimeImmutable())
+            ->getQuery()->getArrayResult();
+
+        $occupes = [];
+        foreach ($rows as $row) {
+            $occupes[(int) $row['poste']] = (int) $row['uid'];
+        }
+
+        return $occupes;
+    }
+
+    /** Participation en cours du joueur sur ce poste (même si la mission vient d'expirer : l'arène affiche alors « Time is up »). */
+    public function enCoursSurPoste(User $user, int $poste): ?CtfParticipation
+    {
+        return $this->createQueryBuilder('p')
+            ->andWhere('p.user = :u')->andWhere('p.poste = :poste')->andWhere('p.statut = :statut')
+            ->setParameter('u', $user)->setParameter('poste', $poste)->setParameter('statut', CtfStatut::EnCours->value)
+            ->orderBy('p.id', 'DESC')->setMaxResults(1)->getQuery()->getOneOrNullResult();
+    }
+
+    /** @return list<int> postes du joueur dans des missions en cours et non expirées */
+    public function postesDuJoueur(User $user): array
+    {
+        $rows = $this->createQueryBuilder('p')
+            ->select('p.poste AS poste')
+            ->join('p.ctf', 'c')
+            ->andWhere('p.user = :u')->andWhere('p.poste IS NOT NULL')->andWhere('p.statut = :statut')
+            ->andWhere('c.finLe IS NULL OR c.finLe > :now')
+            ->setParameter('u', $user)->setParameter('statut', CtfStatut::EnCours->value)->setParameter('now', new \DateTimeImmutable())
+            ->orderBy('p.poste', 'ASC')->getQuery()->getArrayResult();
+
+        return array_map(static fn (array $r): int => (int) $r['poste'], $rows);
+    }
+
+    /** Plus petit id parmi les participations actives qui occupent ce poste (départage deux attributions simultanées). */
+    public function premierOccupant(int $poste): ?int
+    {
+        $id = $this->createQueryBuilder('p')
+            ->select('MIN(p.id)')
+            ->join('p.ctf', 'c')
+            ->andWhere('p.poste = :poste')->andWhere('p.statut = :statut')
+            ->andWhere('c.finLe IS NULL OR c.finLe > :now')
+            ->setParameter('poste', $poste)->setParameter('statut', CtfStatut::EnCours->value)->setParameter('now', new \DateTimeImmutable())
+            ->getQuery()->getSingleScalarResult();
+
+        return null === $id ? null : (int) $id;
+    }
 }

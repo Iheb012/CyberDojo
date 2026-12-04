@@ -15,43 +15,23 @@
     <header class="ahead">
         <div class="logo"><b>CD</b><div><span>CYBERDOJO</span><small>{{ ctf.titre }}</small></div></div>
         <div class="tabs" role="tablist">
-            <button class="tab" role="tab" data-ctf-arena-target="tab" data-name="harbour" data-action="ctf-arena#onglet">HARBOUR</button>
             <button class="tab on" role="tab" data-ctf-arena-target="tab" data-name="challenges" data-action="ctf-arena#onglet">CHALLENGES</button>
             <button class="tab" role="tab" data-ctf-arena-target="tab" data-name="scoreboard" data-action="ctf-arena#onglet">SCOREBOARD</button>
         </div>
         <div class="stat">Ends in<b data-ctf-arena-target="compte">{{ ctf.finLe ? '--:--:--' : '∞' }}</b></div>
-        <div class="stat">Rank<b>{{ rang ? rang ~ ' OF ' ~ classement|length : '– OF ' ~ classement|length }}</b></div>
-        <div class="who"><b style="color:var(--lime)">{{ (profil.prenom|first ~ profil.nom|first)|upper }}</b><div>{{ profil.nomComplet }}<br><i data-ctf-arena-target="etat">{{ termine ? 'TERMINÉE' : (participation ? 'EN COURSE' : 'PAS GAGNÉE') }}</i></div></div>
-        <a class="btn sm" href="{{ path('app_ctf_missions') }}" aria-label="Retour aux missions" title="Retour aux missions">←</a>
+        <div class="stat">Poste<b>PC {{ poste }}</b></div>
+<div class="stat">Rank<b>{{ rang ? rang ~ ' OF ' ~ classement|length : '– OF ' ~ classement|length }}</b></div>
+        <div class="who"><b style="color:var(--lime)">{{ (profil.prenom|first ~ profil.nom|first)|upper }}</b><div>{{ profil.nomComplet }}<br><i data-ctf-arena-target="etat">{{ termine ? 'TERMINÉE' : 'EN COURSE' }}</i></div></div>
     </header>
-
-    {% if not participation %}
-        <div class="ro">Vous parcourez l’arène en lecture seule. Rejoignez la mission pour soumettre des flags.
-            <form method="post" action="{{ path('app_ctf_entrer', {id: ctf.id}) }}" class="mini"><input type="hidden" name="_token" value="{{ csrf_token('ctf_entrer') }}"><button class="btn sm" type="submit">Rejoindre la mission</button></form>
-        </div>
-    {% endif %}
-
-    {# ===== HARBOUR ===== #}
-    <section class="harbour" data-ctf-arena-target="panneau" data-name="harbour" hidden>
-        <h2>Harbour</h2>
-        <div class="card"><p>{{ ctf.description }}</p></div>
-        <div class="card"><p class="mut">{{ total_defis }} défi(s) · {{ ctf.totalPoints }} pts · difficulté {{ ctf.difficulte.label|lower }}{% if ctf.agentsMin > 1 %} · {{ ctf.agentsMin }} agents minimum{% endif %}</p></div>
-        <div><button class="btn" data-ctf-arena-target="tab" data-name="challenges" data-action="ctf-arena#onglet">Voir les challenges</button></div>
-    </section>
 
     {# ===== CHALLENGES ===== #}
     <div class="abody" data-ctf-arena-target="panneau" data-name="challenges">
         <div class="apane">
             <div class="radar-row">
-                <div class="radar">
-                    <svg viewBox="0 0 178 178" aria-hidden="true">
-                        <g fill="none" stroke="#2fd45a" stroke-opacity=".7"><circle cx="89" cy="89" r="62"/><circle cx="89" cy="89" r="44"/><circle cx="89" cy="89" r="26"/><path d="M89 27v124M27 89h124M45 45l88 88M133 45l-88 88" stroke-opacity=".3"/></g>
-                        <g fill="#c7ffd8" font-family="monospace" font-size="11"><text x="76" y="14">WEB</text><text x="138" y="92">CRY</text><text x="72" y="172">RES</text><text x="6" y="92">SYS</text></g>
-                        <circle cx="89" cy="89" r="3" fill="#58f28d"/>
-                        <g data-ctf-arena-target="blips"></g>
-                    </svg>
-                    <div class="sweep"></div>
-                </div>
+                <div class="spider" data-controller="ctf-spider" data-ctf-spider-data-value="{{ progression|json_encode }}" data-action="ctf-arena:progression@window->ctf-spider#maj">
+<svg viewBox="0 0 240 200" role="img" aria-label="Progression de l’équipe par catégorie" data-ctf-spider-target="svg"></svg>
+<small class="spidercap">PROGRESSION DE L’ÉQUIPE</small>
+</div>
                 <div class="bounty">
                     <small>BOUNTY</small>
                     <div class="n"><span data-ctf-arena-target="points">{{ points_gagnes }}</span><span class="of"> / {{ ctf.totalPoints }} pts</span></div>

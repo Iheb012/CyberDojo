@@ -9,6 +9,8 @@
             {{ form_row(form.titre) }}
             {{ form_row(form.description) }}
             {{ form_row(form.agentsMin) }}
+            {{ form_row(form.debutLe) }}
+            {{ form_row(form.finLe) }}
         </div>
         {{ form_errors(form.defis) }}
         <div data-ctf-collection-target="liste" data-prototype="{% apply escape('html_attr') %}{% with {f: form.defis.vars.prototype} %}{% include 'ctf/_defi_entry.html.twig' %}{% endwith %}{% endapply %}">

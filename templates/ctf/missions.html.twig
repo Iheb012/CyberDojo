@@ -16,7 +16,7 @@
     </div>
 </div>
 
-<div class="missions">
+<div class="missions" data-controller="ctf-dialog" data-ctf-dialog-auto-value="{{ poste_attribue ? 'dlg-poste' }}">
     {% for mission in missions %}
         {% set p = participations[mission.id]|default(null) %}
         {% set statut = p ? p.statut : null %}
@@ -30,19 +30,58 @@
             </div>
             <p>{{ mission.description }}</p>
             <div class="row" style="gap:10px">
-                <form method="post" action="{{ path('app_ctf_entrer', {id: mission.id}) }}" class="mini">
-                    <input type="hidden" name="_token" value="{{ csrf_token('ctf_entrer') }}">
-                    <button class="btn sm" type="submit">ENTRER</button>
-                </form>
-                <span class="mut" style="font-size:15px">Gestion</span>
+                {% set expiree = mission.estTermine %}
+{% if statut and statut.value == 'termine' %}
+<span class="btn sm off-btn" aria-disabled="true">TERMINÉ</span>
+{% elseif expiree %}
+<span class="btn sm off-btn" aria-disabled="true">EXPIRÉE</span>
+{% elseif p and p.poste %}
+<button class="btn sm" type="button" data-action="ctf-dialog#open" data-ctf-dialog-id-param="dlg-mon-poste-{{ mission.id }}">PC {{ p.poste }}</button>
+{% else %}
+<button class="btn sm" type="button" data-action="ctf-dialog#open" data-ctf-dialog-id-param="dlg-entrer-{{ mission.id }}">ENTRER</button>
+{% endif %}
+<span class="mut" style="font-size:15px">Gestion</span>
                 {% if statut and statut.value == 'termine' %}<span class="status s-fin">{{ statut.label }}</span>
-                {% elseif statut %}<span class="status s-cours">{{ statut.label }}</span>
+                {% elseif statut and mission.estTermine %}<span class="status s-fin">EXPIRÉE</span>
+{% elseif statut %}<span class="status s-cours">{{ statut.label }}</span>
                 {% else %}<span class="status s-dispo">DISPONIBLE</span>{% endif %}
             </div>
             {% if mission.agentsMin > 1 %}<span class="hint">{{ mission.agentsMin }} agents minimum</span>{% endif %}
         </article>
+{% if not expiree and not (statut and statut.value == 'termine') %}
+{% if p and p.poste %}
+<dialog class="dlg" id="dlg-mon-poste-{{ mission.id }}" data-action="click->ctf-dialog#backdrop">
+<h3>Votre poste</h3>
+<p class="posten">PC n°{{ p.poste }}</p>
+<p class="mut">« {{ mission.titre }} » : rendez-vous à l’ordinateur <b>ctf-0{{ p.poste }}</b> dans l’arène.</p>
+<p class="hint">Début : {{ mission.debutEffectif|date('d/m/Y H:i') }}{% if mission.finLe %} · fin : {{ mission.finLe|date('d/m/Y H:i') }}{% endif %}</p>
+<div class="acts"><button type="button" class="btn sm" data-action="ctf-dialog#close">Fermer</button></div>
+</dialog>
+{% else %}
+<dialog class="dlg" id="dlg-entrer-{{ mission.id }}" data-action="click->ctf-dialog#backdrop">
+<h3>Entrer dans la mission ?</h3>
+<p class="mut">« {{ mission.titre }} » : un des 4 ordinateurs de l’arène (ctf-01 à ctf-04) vous sera attribué. L’arène ne s’ouvre que sur cet ordinateur.</p>
+<p class="hint">Début : {{ mission.debutEffectif|date('d/m/Y H:i') }}{% if mission.finLe %} · fin : {{ mission.finLe|date('d/m/Y H:i') }}{% endif %}</p>
+<form method="post" action="{{ path('app_ctf_entrer', {id: mission.id}) }}" class="dform">
+<input type="hidden" name="_token" value="{{ csrf_token('ctf_entrer') }}">
+<div class="acts">
+<button type="button" class="btn sm" data-action="ctf-dialog#close">Annuler</button>
+<button type="submit" class="btn sm">Confirmer</button>
+</div>
+</form>
+</dialog>
+{% endif %}
+{% endif %}
     {% else %}
         <p class="mut">Aucune mission publiée pour le moment.</p>
     {% endfor %}
+{% if poste_attribue %}
+<dialog class="dlg" id="dlg-poste" data-action="click->ctf-dialog#backdrop">
+<h3>Poste attribué</h3>
+<p class="posten">PC n°{{ poste_attribue }}</p>
+<p class="mut">Rendez-vous à l’ordinateur <b>ctf-0{{ poste_attribue }}</b> dans l’arène : c’est le seul poste où la CTF s’ouvrira pour vous.</p>
+<div class="acts"><button type="button" class="btn sm" data-action="ctf-dialog#close">OK</button></div>
+</dialog>
+{% endif %}
 </div>
 {% endblock %}

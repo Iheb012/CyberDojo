@@ -66,11 +66,17 @@ function isSafeUrl(url) {
     && ((url.startsWith('/') && !url.startsWith('//')) || /^https?:\/\//i.test(url));
 }
 
-/** CTF room: "system" opens the desk (bureau / équipe / missions), ctf-01..04 a mission arena. */
-function ctfPageFor(id) {
-  if (id === 'system') return '/ctf';
+/**
+ * CTF room windows. system: desk (bureau / équipe / missions); ctf-01..04: the arena of the player's PC;
+ * scoreboard: top players of the month; corkboard: announcements, reports, feedback.
+ */
+function ctfPageFor(mapId, id) {
+  if (mapId !== 'ctf') return null;
+  if (id === 'system') return { url: '/ctf', kind: 'desk', title: '[CTF] Arena v1.0' };
+  if (id === 'scoreboard') return { url: '/ctf/scores', kind: 'desk', title: 'Tableau des scores' };
+  if (id === 'corkboard') return { url: '/ctf/mur', kind: 'desk', title: 'Mur des annonces' };
   const match = /^ctf-0([1-4])$/.exec(id ?? '');
-  return match ? `/ctf/poste/${match[1]}` : null;
+  return match ? { url: `/ctf/poste/${match[1]}`, kind: 'arena', title: '' } : null;
 }
 
 export default class extends Controller {
@@ -88,6 +94,7 @@ export default class extends Controller {
     coin: String,
     terminal: String,
     ctf: String,
+    ctfArena: String,
     user: String,
     roles: Array,
     sprites: Object,
@@ -523,7 +530,7 @@ export default class extends Controller {
       this.openTerminal();
       return;
     }
-    const ctfPage = target.kind === 'interactable' ? ctfPageFor(target.data?.id) : null;
+    const ctfPage = target.kind === 'interactable' ? ctfPageFor(this.map?.id, target.data?.id) : null;
     if (ctfPage) {
       this.openCtf(ctfPage);
       return;
@@ -791,11 +798,16 @@ export default class extends Controller {
   openCtf(page) {
     if (this.overlay || this.opening) return;
     this.input.clear();
-    const win = new CtfWindow({ art: this.ctfValue, close: () => this.closeOverlay() });
+    const win = new CtfWindow({
+      art: page.kind === 'arena' ? this.ctfArenaValue : this.ctfValue,
+      kind: page.kind,
+      title: page.title,
+      close: () => this.closeOverlay(),
+    });
     this.overlay = win.element;
     this.overlayCleanup = () => win.destroy();
     this.element.appendChild(this.overlay);
-    win.open(page);
+    win.open(page.url);
   }
 
   // --- dojo computer: terminal window ---

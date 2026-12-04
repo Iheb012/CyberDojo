@@ -40,6 +40,10 @@ class Ctf
     private \DateTimeImmutable $publieLe;
 
     /** Fin de la mission (compte à rebours de l'arène) ; null = sans limite. */
+    /** Début de la CTF ; null = elle commence dès sa publication. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $debutLe = null;
+
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $finLe = null;
 
@@ -122,6 +126,34 @@ class Ctf
     public function getPublieLe(): \DateTimeImmutable
     {
         return $this->publieLe;
+    }
+
+    public function getDebutLe(): ?\DateTimeImmutable
+    {
+        return $this->debutLe;
+    }
+
+    public function setDebutLe(?\DateTimeImmutable $debutLe): static
+    {
+        $this->debutLe = $debutLe;
+
+        return $this;
+    }
+
+    /** Moment où les flags peuvent être soumis. */
+    public function debutEffectif(): \DateTimeImmutable
+    {
+        return $this->debutLe ?? $this->publieLe;
+    }
+
+    public function estCommence(?\DateTimeImmutable $now = null): bool
+    {
+        return $this->debutEffectif() <= ($now ?? new \DateTimeImmutable());
+    }
+
+    public function estTermine(?\DateTimeImmutable $now = null): bool
+    {
+        return null !== $this->finLe && $this->finLe <= ($now ?? new \DateTimeImmutable());
     }
 
     public function getFinLe(): ?\DateTimeImmutable

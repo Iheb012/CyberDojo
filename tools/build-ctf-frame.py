@@ -22,3 +22,10 @@ for y in range(Y0, Y1):
     a[y, X0:X1] = a[y, SAMPLE]
 Image.fromarray(a).save(OUT, quality=92)
 print(OUT, im.size)
+
+
+# Arena frame (title '[C] CTF' and flag are part of the art, nothing to repaint):
+ARENA_SRC = ROOT / 'art-src' / 'raw' / 'Retro-Futuristic_CTF_Terminal_Interface.png'
+ARENA_OUT = ROOT / 'public' / 'game' / 'ui' / 'ctf-arena-frame.jpg'
+Image.open(ARENA_SRC).convert('RGB').save(ARENA_OUT, quality=92)
+print(ARENA_OUT)

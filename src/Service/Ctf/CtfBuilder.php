@@ -26,6 +26,8 @@ final class CtfBuilder
             ->setTitre($draft->titre)
             ->setDescription('' !== trim($draft->description) ? $draft->description : $this->descriptionAuto($draft))
             ->setAgentsMin($draft->agentsMin)
+            ->setDebutLe($draft->debutLe)
+            ->setFinLe($draft->finLe)
             ->setCreateur($createur);
 
         foreach ($draft->defis as $brouillon) {

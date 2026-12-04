@@ -9,8 +9,8 @@
 
 const BASE = '/ctf';
 const WARM_TTL = 60000;
-const DESIGN_W = 1000; // size of the screen the CTF pages are designed for (px), scaled to fit
-const DESIGN_H = 452;
+// Size (px) of the screen the CTF pages are drawn at, then scaled to the frame's screen.
+const DESIGNS = { desk: [1000, 452], arena: [1240, 577] };
 
 let warmed = null; // { url, at, promise }
 
@@ -38,8 +38,11 @@ export class CtfWindow {
     warmed = { url, at: performance.now(), promise: request(url).catch(() => null) };
   }
 
-  constructor({ art = '', title = '[CTF] Arena v1.0', close }) {
+  /** kind: 'desk' (terminal, scoreboard, wall) or 'arena' (the PC window, bigger, own frame art). */
+  constructor({ art = '', kind = 'desk', title = '', close }) {
     this.close = close;
+    this.kind = kind;
+    [this.designW, this.designH] = DESIGNS[kind] ?? DESIGNS.desk;
     this.title = title;
     this.art = art;
     this.destroyed = false;
@@ -54,7 +57,7 @@ export class CtfWindow {
       if (event.target === overlay) this.close();
     });
 
-    const panel = h('div', 'game-ctf-panel');
+    const panel = h('div', `game-ctf-panel is-${this.kind}`);
     if (this.art) {
       const art = h('img', 'game-term-art');
       art.alt = '';
@@ -63,7 +66,7 @@ export class CtfWindow {
       art.src = this.art;
       panel.append(art);
     }
-    panel.append(h('div', 'game-ctf-title', this.title));
+    if (this.title) panel.append(h('div', 'game-ctf-title', this.title));
     for (const [name, label] of [['close', 'Fermer le terminal'], ['exit', 'Quitter le terminal']]) {
       const hit = h('button', `game-term-hit game-ctf-${name}`);
       hit.type = 'button';
@@ -74,10 +77,13 @@ export class CtfWindow {
 
     this.screen = h('div', 'game-ctf-screen');
     this.root = h('div', 'ctf-win');
-    this.root.style.width = `${DESIGN_W}px`;
-    this.root.style.height = `${DESIGN_H}px`;
+    this.root.style.width = `${this.designW}px`;
+    this.root.style.height = `${this.designH}px`;
     this.root.addEventListener('click', (event) => this.onClick(event));
     this.root.addEventListener('submit', (event) => this.onSubmit(event));
+    // Raised by the CTF pages: the mission is over / the countdown reached the start.
+    this.root.addEventListener('ctf:timeup', () => this.timeUp());
+    this.root.addEventListener('ctf:start', () => this.go(this.url));
     this.screen.append(this.root);
     panel.append(this.screen);
     overlay.append(panel);
@@ -91,7 +97,17 @@ export class CtfWindow {
   fit() {
     const width = this.screen.clientWidth;
     if (!width) return;
-    this.root.style.transform = `scale(${width / DESIGN_W})`;
+    this.root.style.transform = `scale(${width / this.designW})`;
+  }
+
+  /** "Time is Up" over the screen, then the window closes by itself. */
+  timeUp() {
+    if (this.destroyed || this.ended) return;
+    this.ended = true;
+    const veil = h('div', 'game-ctf-timeup');
+    veil.append(h('strong', '', 'TIME IS UP'), h('span', '', 'La CTF est terminée.'));
+    this.screen.append(veil);
+    this.closeTimer = setTimeout(() => this.close(), 4000);
   }
 
   async open(url = BASE) {
@@ -179,6 +195,7 @@ export class CtfWindow {
 
   destroy() {
     this.destroyed = true;
+    clearTimeout(this.closeTimer);
     this.token += 1;
     this.resizer.disconnect();
     this.root.replaceChildren(); // lets the Stimulus controllers disconnect

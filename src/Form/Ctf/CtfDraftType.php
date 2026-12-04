@@ -7,6 +7,7 @@ use App\Dto\DefiDraft;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\CollectionType;
+use Symfony\Component\Form\Extension\Core\Type\DateTimeType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
@@ -22,6 +23,18 @@ final class CtfDraftType extends AbstractType
             ->add('agentsMin', ChoiceType::class, [
                 'label' => 'Agents minimum :',
                 'choices' => ['Solo possible' => 1, '2 agents' => 2, '3 agents' => 3, '4 agents' => 4],
+            ])
+            ->add('debutLe', DateTimeType::class, [
+                'label' => 'Début (vide = dès la publication) :',
+                'required' => false,
+                'widget' => 'single_text',
+                'input' => 'datetime_immutable',
+            ])
+            ->add('finLe', DateTimeType::class, [
+                'label' => 'Fin (vide = sans limite) :',
+                'required' => false,
+                'widget' => 'single_text',
+                'input' => 'datetime_immutable',
             ])
             ->add('defis', CollectionType::class, [
                 'label' => false,

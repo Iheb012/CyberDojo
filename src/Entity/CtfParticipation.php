@@ -38,6 +38,10 @@ class CtfParticipation
     #[ORM\Column(options: ['default' => 0])]
     private int $points = 0;
 
+    /** Ordinateur de la salle CTF (1 à 4) attribué au joueur pour cette mission. */
+    #[ORM\Column(type: 'smallint', nullable: true)]
+    private ?int $poste = null;
+
     public function __construct(User $user, Ctf $ctf)
     {
         $this->user = $user;
@@ -85,6 +89,18 @@ class CtfParticipation
         return $this->points;
     }
 
+    public function getPoste(): ?int
+    {
+        return $this->poste;
+    }
+
+    public function setPoste(?int $poste): static
+    {
+        $this->poste = $poste;
+
+        return $this;
+    }
+
     public function ajouterPoints(int $points): static
     {
         $this->points += $points;
@@ -95,6 +111,7 @@ class CtfParticipation
     public function terminer(int $rang): static
     {
         $this->statut = CtfStatut::Termine;
+        $this->poste = null; // le poste est libéré pour un autre joueur
         $this->termineLe = new \DateTimeImmutable();
         $this->rang = $rang;
 
