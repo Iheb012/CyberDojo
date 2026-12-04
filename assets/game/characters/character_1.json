@@ -35,7 +35,8 @@
         "offsetY": 10
       },
       "price": 0,
-      "shop": true
+      "shop": true,
+      "description": "The classic look. Always in style!"
     },
     "16x20": {
       "name": "Skin 1 — Format 16×20",

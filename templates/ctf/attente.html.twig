@@ -1,0 +1,10 @@
+{% extends app.request.isXmlHttpRequest ? 'ctf/_fragment.html.twig' : 'ctf/layout.html.twig' %}
+{% block screen %}
+<div class="posteinfo" data-controller="ctf-attente" data-ctf-attente-secondes-value="{{ secondes }}">
+<p class="posten">PC n°{{ poste }}</p>
+<h2>{{ ctf.titre }}</h2>
+<p class="mut">La CTF commence le {{ ctf.debutEffectif|date('d/m/Y à H:i') }}. Début dans</p>
+<p class="compteur" data-ctf-attente-target="compte" aria-live="off">--:--:--</p>
+<p class="hint">Restez à ce poste : l’arène s’ouvrira toute seule.</p>
+</div>
+{% endblock %}

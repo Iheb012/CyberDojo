@@ -1,0 +1,25 @@
+{% extends app.request.isXmlHttpRequest ? 'ctf/_fragment.html.twig' : 'ctf/layout.html.twig' %}
+{% form_theme form 'ctf/_form_theme.html.twig' %}
+
+{% block contenu %}
+<div class="card">
+    <div class="row"><h2 style="font-size:40px">Création des défis</h2><a class="btn sm" href="{{ path('app_ctf_missions') }}">← RETOUR</a></div>
+    {{ form_start(form, {attr: {'data-controller': 'ctf-collection', 'data-ctf-collection-index-value': form.defis|length, 'novalidate': 'novalidate', 'enctype': 'multipart/form-data'}}) }}
+        <div class="form" style="margin-bottom:6px">
+            {{ form_row(form.titre) }}
+            {{ form_row(form.description) }}
+            {{ form_row(form.agentsMin) }}
+            {{ form_row(form.debutLe) }}
+            {{ form_row(form.finLe) }}
+        </div>
+        {{ form_errors(form.defis) }}
+        <div data-ctf-collection-target="liste" data-prototype="{% apply escape('html_attr') %}{% with {f: form.defis.vars.prototype} %}{% include 'ctf/_defi_entry.html.twig' %}{% endwith %}{% endapply %}">
+            {% for f in form.defis %}{% include 'ctf/_defi_entry.html.twig' %}{% endfor %}
+        </div>
+        <div class="row" style="margin-top:14px">
+            <button type="button" class="btn sm" data-action="ctf-collection#ajouter" data-ctf-collection-target="ajout">+ AJOUTER UN DÉFI</button>
+            <button type="submit" class="btn">+ PUBLIER LA CTF</button>
+        </div>
+    {{ form_end(form) }}
+</div>
+{% endblock %}

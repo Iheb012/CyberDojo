@@ -1,0 +1,7 @@
+{% extends app.request.isXmlHttpRequest ? 'ctf/_fragment.html.twig' : 'ctf/layout.html.twig' %}
+{% block screen %}
+<div class="posteinfo" data-controller="ctf-timeup">
+<p class="timeup">TIME IS UP</p>
+<p class="mut">« {{ ctf.titre }} » est terminée.</p>
+</div>
+{% endblock %}

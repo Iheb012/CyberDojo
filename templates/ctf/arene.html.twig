@@ -1,0 +1,121 @@
+{% extends app.request.isXmlHttpRequest ? 'ctf/_fragment.html.twig' : 'ctf/layout.html.twig' %}
+
+{% set total_defis = ctf.defis|length %}
+{% set nb_resolus = resolus|length %}
+{% set points_gagnes = participation ? participation.points : 0 %}
+{% set termine = participation and participation.statut.value == 'termine' %}
+
+{% block screen %}
+<div class="arena"
+     data-controller="ctf-arena"
+     data-ctf-arena-csrf-value="{{ csrf_token('ctf') }}"
+     data-ctf-arena-remaining-value="{{ ctf_countdown(ctf.finLe) ?? -1 }}"
+     data-ctf-arena-total-value="{{ ctf.totalPoints }}"
+     data-ctf-arena-count-value="{{ total_defis }}">
+    <header class="ahead">
+        <div class="logo"><b>CD</b><div><span>CYBERDOJO</span><small>{{ ctf.titre }}</small></div></div>
+        <div class="tabs" role="tablist">
+            <button class="tab on" role="tab" data-ctf-arena-target="tab" data-name="challenges" data-action="ctf-arena#onglet">CHALLENGES</button>
+            <button class="tab" role="tab" data-ctf-arena-target="tab" data-name="scoreboard" data-action="ctf-arena#onglet">SCOREBOARD</button>
+        </div>
+        <div class="stat">Ends in<b data-ctf-arena-target="compte">{{ ctf.finLe ? '--:--:--' : '∞' }}</b></div>
+        <div class="stat">Poste<b>PC {{ poste }}</b></div>
+<div class="stat">Rank<b>{{ rang ? rang ~ ' OF ' ~ classement|length : '– OF ' ~ classement|length }}</b></div>
+        <div class="who"><b style="color:var(--lime)">{{ (profil.prenom|first ~ profil.nom|first)|upper }}</b><div>{{ profil.nomComplet }}<br><i data-ctf-arena-target="etat">{{ termine ? 'TERMINÉE' : 'EN COURSE' }}</i></div></div>
+    </header>
+
+    {# ===== CHALLENGES ===== #}
+    <div class="abody" data-ctf-arena-target="panneau" data-name="challenges">
+        <div class="apane">
+            <div class="radar-row">
+                <div class="spider" data-controller="ctf-spider" data-ctf-spider-data-value="{{ progression|json_encode }}" data-action="ctf-arena:progression@window->ctf-spider#maj">
+<svg viewBox="0 0 240 200" role="img" aria-label="Progression de l’équipe par catégorie" data-ctf-spider-target="svg"></svg>
+<small class="spidercap">PROGRESSION DE L’ÉQUIPE</small>
+</div>
+                <div class="bounty">
+                    <small>BOUNTY</small>
+                    <div class="n"><span data-ctf-arena-target="points">{{ points_gagnes }}</span><span class="of"> / {{ ctf.totalPoints }} pts</span></div>
+                    <small>HEADING</small>
+                    <div style="font:400 20px var(--mono)">{{ ctf.titre|upper }}</div>
+                    <small><span data-ctf-arena-target="nbflags">{{ nb_resolus }}</span> OF {{ total_defis }} FLAGS</small>
+                </div>
+            </div>
+            <div class="bar"><i data-ctf-arena-target="barre" style="width:{{ total_defis ? (nb_resolus / total_defis * 100)|round : 0 }}%"></i></div>
+
+            <div class="cats" role="group" aria-label="Filtrer par catégorie">
+                <button class="cat on" data-ctf-arena-target="filtre" data-cat="all" data-action="ctf-arena#filtrer">ALL</button>
+                {% for cat in categories %}<button class="cat" data-ctf-arena-target="filtre" data-cat="{{ cat.value }}" data-action="ctf-arena#filtrer">{{ cat.label|upper|slice(0, 3) }}</button>{% endfor %}
+            </div>
+
+            {% for cat in categories %}
+                {% set dans_cat = ctf.defis|filter(d => d.categorie == cat) %}
+                {% if dans_cat|length %}
+                    <div class="grp" data-ctf-arena-target="groupe" data-cat="{{ cat.value }}"><span>{{ cat.label|upper }}</span><b>{{ dans_cat|filter(d => resolus[d.id] is defined)|length }}/{{ dans_cat|length }}</b></div>
+                    {% for defi in dans_cat %}
+                        <button class="ch {{ resolus[defi.id] is defined ? 'done' }} {{ defi.id == ctf.defis.first.id ? 'on' }}" data-ctf-arena-target="item" data-defi="{{ defi.id }}" data-cat="{{ cat.value }}" data-action="ctf-arena#choisir">
+                            <span class="no">{{ '%02d'|format(defi.position) }}</span>
+                            <span class="t">{{ defi.titre }}<small>({{ cat.label|upper|slice(0, 3) }})</small></span>
+                            <span class="p">{{ defi.points }} PTS<br><span data-solves-for="{{ defi.id }}">{{ resolutions[defi.id]|default(0) }}</span> SOLVES</span>
+                        </button>
+                    {% endfor %}
+                {% endif %}
+            {% endfor %}
+        </div>
+
+        <div class="apane">
+            {% for defi in ctf.defis %}
+                {% set fait = resolus[defi.id] is defined %}
+                <section data-ctf-arena-target="detail" data-defi="{{ defi.id }}" {{ loop.first ? '' : 'hidden' }}>
+                    <div class="dhead">
+                        <div><small>{{ defi.categorie.label|upper }} · {{ ctf.titre|upper }}</small><br><h2>{{ defi.titre|upper }}</h2></div>
+                        <div><div class="pill">{{ defi.points }} PTS</div><div class="pill2"><span data-solves-for="{{ defi.id }}">{{ resolutions[defi.id]|default(0) }}</span> SOLVES</div></div>
+                    </div>
+                    <div class="dbox" style="margin-top:10px;border-radius:8px">
+                        <h4>DESCRIPTION</h4>
+                        <p style="white-space:pre-line">{{ defi.enonce }}</p>
+                        <div class="two">
+                            <div class="kv u"><small>USERNAME</small><span>{{ profil.nomComplet }}</span></div>
+                            <div class="kv f"><small>FLAG FORMAT</small><span>CyberDojo{key}</span></div>
+                        </div>
+                        <h4>FILES</h4>
+                        {% if defi.fichiers|length %}
+                            <ul class="files">
+                                {% for fichier in defi.fichiers %}
+                                    <li>
+                                        <a href="{{ path('app_ctf_fichier', {id: fichier.id}) }}" download="{{ fichier.nomOriginal }}">
+                                            <span class="fname">↓ {{ fichier.nomOriginal }}</span>
+                                            <span class="fsize">{{ fichier.tailleLisible }}</span>
+                                        </a>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="mut" style="font-size:15px">Cette épreuve se résout sans fichier : tout est dans l’énoncé.</p>
+                        {% endif %}
+                    </div>
+                    <form class="flagin" data-action="submit->ctf-arena#soumettre" data-url="{{ path('api_ctf_flag', {id: defi.id}) }}" novalidate>
+                        <input class="field" name="flag" placeholder="CyberDojo{...}" autocomplete="off" maxlength="200" {{ (not participation or fait or termine) ? 'disabled' }} aria-label="Flag">
+                        <button class="submit" type="submit" style="float:none;margin:0" {{ (not participation or fait or termine) ? 'disabled' }}>{{ fait ? 'FLAG VALIDÉ ✓' : 'SUBMIT FLAG' }}</button>
+                    </form>
+                    <div class="flagmsg" role="status" data-msg-for="{{ defi.id }}"></div>
+                </section>
+            {% else %}
+                <p class="mut">Cette mission ne contient aucun défi.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    {# ===== SCOREBOARD ===== #}
+    <section class="harbour" data-ctf-arena-target="panneau" data-name="scoreboard" hidden>
+        <h2>Scoreboard</h2>
+        <table class="sb">
+            <tr><th>#</th><th>Joueur</th><th>Points</th><th>Statut</th></tr>
+            {% for ligne in classement %}
+                <tr class="{{ ligne.user.id == moi.id ? 'me' }}"><td>{{ loop.index }}</td><td>{{ noms[ligne.user.id]|default('Agent #' ~ ligne.user.id) }}</td><td>{{ ligne.points }}</td><td>{{ ligne.statut.label }}</td></tr>
+            {% else %}
+                <tr><td colspan="4" class="mut">Personne n’a encore rejoint cette mission.</td></tr>
+            {% endfor %}
+        </table>
+    </section>
+</div>
+{% endblock %}

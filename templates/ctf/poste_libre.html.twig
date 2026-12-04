@@ -1,0 +1,12 @@
+{% extends app.request.isXmlHttpRequest ? 'ctf/_fragment.html.twig' : 'ctf/layout.html.twig' %}
+{% block screen %}
+<div class="posteinfo">
+<p class="posten">PC n°{{ poste }}</p>
+<h2>Ce poste ne vous est pas attribué</h2>
+{% if mes_postes %}
+<p class="mut">Votre poste : {% for p in mes_postes %}<b>ctf-0{{ p }}</b>{{ loop.last ? '' : ', ' }}{% endfor %}.</p>
+{% else %}
+<p class="mut">Pour recevoir un poste, entrez dans une mission depuis l’ordinateur <b>system</b> (« Mes missions » → « Entrer »).</p>
+{% endif %}
+</div>
+{% endblock %}

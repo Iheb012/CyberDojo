@@ -1,0 +1,29 @@
+{# Un défi du formulaire de construction (utilisé pour les entrées existantes et le prototype). #}
+<div class="defi-card" data-ctf-collection-target="item">
+    <div class="head">
+        <span data-ctf-collection-target="numero">Défi</span>
+        <button type="button" class="x" data-action="ctf-collection#retirer" aria-label="Supprimer ce défi">✕</button>
+    </div>
+    <div class="form" data-controller="ctf-points">
+        {{ form_row(f.titre) }}
+        <span>{{ f.categorie.vars.label }}</span>
+        <div class="chips">
+            {% for c in f.categorie %}
+                <label class="chip">{{ form_widget(c, {attr: {class: 'sr', 'data-action': 'change->ctf-points#maj'}}) }}{{ c.vars.label }}</label>
+            {% endfor %}
+            <span class="pts">Points : <output data-ctf-points-target="sortie">50 pts</output></span>
+        </div>
+        {{ form_errors(f.categorie) }}
+        <span>{{ f.difficulte.vars.label }}</span>
+        <div class="chips">
+            {% for d in f.difficulte %}
+                <label class="chip">{{ form_widget(d, {attr: {class: 'sr'}}) }}{{ d.vars.label }}</label>
+            {% endfor %}
+        </div>
+        {{ form_errors(f.difficulte) }}
+        {{ form_row(f.auteur) }}
+        {{ form_row(f.enonce) }}
+        {{ form_row(f.fichiers) }}
+        {{ form_row(f.flag) }}
+    </div>
+</div>

@@ -1,0 +1,39 @@
+{% extends app.request.isXmlHttpRequest ? 'ctf/_fragment.html.twig' : 'ctf/layout.html.twig' %}
+{% block screen %}
+<div class="mur">
+    {% include 'ctf/_mur_onglets.html.twig' %}
+    <div class="murbody">
+        {% if form %}
+            {% form_theme form 'ctf/_form_theme.html.twig' %}
+            <details class="card newann"{{ form.vars.submitted ? ' open' }}>
+                <summary class="btn sm">+ PUBLIER UNE INFORMATION</summary>
+                {{ form_start(form, {attr: {class: 'dform'}}) }}
+                {{ form_row(form.titre) }}
+                {{ form_row(form.contenu) }}
+                <div class="acts"><button type="submit" class="btn sm">Publier</button></div>
+                {{ form_end(form) }}
+            </details>
+        {% endif %}
+        {% for ligne in fil %}
+            {% if ligne.type == 'ctf' %}
+                {% set ctf = ligne.ctf %}
+                <article class="ann">
+                    <header><span class="atag atag-ctf">NOUVELLE CTF</span><time>{{ ligne.date|date('d/m/Y H:i') }}</time></header>
+                    <h3>{{ ctf.titre }}</h3>
+                    <p>{{ ctf.description|length > 180 ? ctf.description|slice(0, 180) ~ '…' : ctf.description }}</p>
+                    <p class="hint">Début : {{ ctf.debutEffectif|date('d/m/Y H:i') }}{% if ctf.finLe %} · Fin : {{ ctf.finLe|date('d/m/Y H:i') }}{% endif %} · {{ ctf.defis|length }} défi(s) · {{ ctf.totalPoints }} pts{% if ctf.agentsMin > 1 %} · {{ ctf.agentsMin }} agents min.{% endif %}</p>
+                </article>
+            {% else %}
+                {% set a = ligne.annonce %}
+                <article class="ann">
+                    <header><span class="atag atag-info">INFO</span><time>{{ ligne.date|date('d/m/Y H:i') }}</time></header>
+                    <h3>{{ a.titre }}</h3>
+                    <p>{{ a.contenu|nl2br }}</p>
+                </article>
+            {% endif %}
+        {% else %}
+            <p class="mut">Aucune annonce pour le moment.</p>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

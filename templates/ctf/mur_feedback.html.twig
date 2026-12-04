@@ -1,0 +1,37 @@
+{% extends app.request.isXmlHttpRequest ? 'ctf/_fragment.html.twig' : 'ctf/layout.html.twig' %}
+{% form_theme form 'ctf/_form_theme.html.twig' %}
+{% block screen %}
+<div class="mur">
+    {% include 'ctf/_mur_onglets.html.twig' %}
+    <div class="murbody twocol">
+        <section class="card">
+            <h3>Votre avis sur les CTF</h3>
+            <p class="hint">Une idée, un bug, un avis : dites-nous ce qui peut être amélioré.</p>
+            {{ form_start(form, {attr: {class: 'dform'}}) }}
+            {{ form_row(form.type) }}
+            {{ form_row(form.note) }}
+            {{ form_row(form.message) }}
+            <div class="acts"><button type="submit" class="btn sm">Envoyer</button></div>
+            {{ form_end(form) }}
+        </section>
+        <section class="tickets">
+            <h3>{{ admin ? 'Derniers retours' : 'Mes derniers retours' }}</h3>
+            {% if resume %}
+                <p class="hint">{{ resume.nombre }} retour(s){% if resume.moyenne is not null %} · note moyenne {{ resume.moyenne }}/5{% endif %}</p>
+            {% endif %}
+            {% for f in retours %}
+                <article class="ticket">
+                    <header>
+                        <b>{{ f.type.label }} · {% for i in 1..f.note %}★{% endfor %}</b>
+                        <time>{{ f.createdAt|date('d/m/Y H:i') }}</time>
+                    </header>
+                    {% if admin %}<p class="hint">par {{ noms[f.auteur.id]|default('Joueur') }}</p>{% endif %}
+                    <p>{{ f.message|nl2br }}</p>
+                </article>
+            {% else %}
+                <p class="mut">Aucun retour pour le moment.</p>
+            {% endfor %}
+        </section>
+    </div>
+</div>
+{% endblock %}
