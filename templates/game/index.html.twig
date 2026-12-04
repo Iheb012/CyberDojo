@@ -2,6 +2,11 @@
 
 {% block title %}CyberDojo{% endblock %}
 
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('styles/ctf-window.css') }}">
+{% endblock %}
+
 {% block body %}
     {# The room ids come from config/packages/game.yaml (Twig global). #}
     {% set game_map_urls = {} %}
@@ -33,6 +38,7 @@
              data-game-skin-shop-value="{{ asset('game/ui/shop-frame.jpg') }}"
              data-game-coin-value="{{ asset('game/ui/coin.png') }}"
              data-game-terminal-value="{{ asset('game/ui/terminal-frame.jpg') }}"
+             data-game-ctf-value="{{ asset('game/ui/ctf-frame.jpg') }}"
              data-game-user-value="{{ app.user ? app.user.userIdentifier : '' }}"
              data-game-roles-value="{{ app.user ? app.user.roles|json_encode|e('html_attr') : '[]' }}"
              data-game-editor-value="{{ path('app_game_editor') }}"

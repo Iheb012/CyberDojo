@@ -1,4 +1,4 @@
-{% extends 'ctf/layout.html.twig' %}
+{% extends app.request.isXmlHttpRequest ? 'ctf/_fragment.html.twig' : 'ctf/layout.html.twig' %}
 {% import 'ctf/_icones.html.twig' as ico %}
 
 {% block contenu %}

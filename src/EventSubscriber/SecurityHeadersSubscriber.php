@@ -71,9 +71,6 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
         // nonce can cover. Keep style-src permissive; script-src stays strict.
         $styleSrc = "'self' 'unsafe-inline'";
 
-        // The CTF terminal is shown inside the game as a same-origin iframe.
-        $embeddable = str_starts_with($request->getPathInfo(), '/ctf');
-
         $response->headers->set('Content-Security-Policy', implode('; ', [
             "default-src 'self'",
             "script-src {$scriptSrc}",
@@ -81,14 +78,14 @@ final class SecurityHeadersSubscriber implements EventSubscriberInterface
             "img-src 'self' data:",
             "font-src 'self' data:",
             "connect-src 'self'",
-            "frame-ancestors ".($embeddable ? "'self'" : "'none'"),
+            "frame-ancestors 'none'",
             "base-uri 'self'",
             "form-action 'self'",
             "object-src 'none'",
         ]));
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
-        $response->headers->set('X-Frame-Options', $embeddable ? 'SAMEORIGIN' : 'DENY');
+        $response->headers->set('X-Frame-Options', 'DENY');
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
 
         if ('prod' === $this->environment && $request->isSecure()) {

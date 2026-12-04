@@ -5,6 +5,7 @@ import { fetchMap, loadImage, preloadNeighbors } from '../game/map-loader.js';
 import { loadCharacter } from '../game/character.js';
 import { MapEditor } from '../game/map-editor.js';
 import { GameTerminal } from '../game/terminal.js';
+import { CtfWindow } from '../game/ctf-window.js';
 
 const DIRECTIONS = {
   ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
@@ -65,8 +66,8 @@ function isSafeUrl(url) {
     && ((url.startsWith('/') && !url.startsWith('//')) || /^https?:\/\//i.test(url));
 }
 
-/** CTF room computers: "system" opens the terminal desk, ctf-01..04 open a mission arena. */
-function ctfWindowUrl(id) {
+/** CTF room: "system" opens the desk (bureau / équipe / missions), ctf-01..04 a mission arena. */
+function ctfPageFor(id) {
   if (id === 'system') return '/ctf';
   const match = /^ctf-0([1-4])$/.exec(id ?? '');
   return match ? `/ctf/poste/${match[1]}` : null;
@@ -86,6 +87,7 @@ export default class extends Controller {
     skinShop: String,
     coin: String,
     terminal: String,
+    ctf: String,
     user: String,
     roles: Array,
     sprites: Object,
@@ -395,6 +397,8 @@ export default class extends Controller {
 
       // Warm the neighbouring rooms only after this one is on screen.
       preloadNeighbors(map, this.mapsValue).catch((error) => console.warn(error));
+      // CTF room: fetch the CTF desk now so the computers open the window instantly.
+      if (id === 'ctf') CtfWindow.warm();
       return true;
     } catch (error) {
       console.error(error);
@@ -519,9 +523,9 @@ export default class extends Controller {
       this.openTerminal();
       return;
     }
-    const ctfUrl = target.kind === 'interactable' ? ctfWindowUrl(target.data?.id) : null;
-    if (ctfUrl) {
-      this.openCtfWindow(ctfUrl);
+    const ctfPage = target.kind === 'interactable' ? ctfPageFor(target.data?.id) : null;
+    if (ctfPage) {
+      this.openCtf(ctfPage);
       return;
     }
     this.engine.setMessage?.(target.title ?? '');
@@ -782,33 +786,16 @@ export default class extends Controller {
     return true;
   }
 
-  // --- CTF room: the CTF terminal shown as a window (same-origin iframe) ---
+  // --- CTF room computers: CTF window built into the game ---
 
-  openCtfWindow(url) {
+  openCtf(page) {
     if (this.overlay || this.opening) return;
     this.input.clear();
-    const overlay = document.createElement('div');
-    overlay.className = 'game-overlay is-ctf';
-    const panel = document.createElement('div');
-    panel.className = 'game-ctf-panel';
-    const frame = document.createElement('iframe');
-    frame.className = 'game-ctf-frame';
-    frame.title = 'CTF Arena';
-    frame.src = url;
-    panel.appendChild(frame);
-    overlay.appendChild(panel);
-    overlay.addEventListener('pointerdown', (event) => {
-      if (event.target === overlay) this.closeOverlay();
-    });
-    const onMessage = (event) => {
-      if (event.origin !== window.location.origin || event.source !== frame.contentWindow) return;
-      if (event.data?.source === 'ctf-terminal' && event.data.type === 'exit') this.closeOverlay();
-    };
-    window.addEventListener('message', onMessage);
-    this.overlay = overlay;
-    this.overlayCleanup = () => window.removeEventListener('message', onMessage);
-    this.element.appendChild(overlay);
-    frame.addEventListener('load', () => frame.contentWindow?.focus());
+    const win = new CtfWindow({ art: this.ctfValue, close: () => this.closeOverlay() });
+    this.overlay = win.element;
+    this.overlayCleanup = () => win.destroy();
+    this.element.appendChild(this.overlay);
+    win.open(page);
   }
 
   // --- dojo computer: terminal window ---
@@ -1088,7 +1075,11 @@ export default class extends Controller {
       const exitShop = (event.key === 'e' || event.key === 'E')
         && !event.repeat
         && this.overlay.classList.contains('is-shop');
-      if (event.key === 'Escape' || exitShop) this.closeOverlay();
+      const ctf = this.overlay.classList.contains('is-ctf');
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName ?? '')
+        || Boolean(this.overlay.querySelector('dialog[open]'));
+      const exitCtf = ctf && !typing && !event.repeat && ['e', 'E', 'Escape'].includes(event.key);
+      if ((event.key === 'Escape' && !ctf) || exitShop || exitCtf) this.closeOverlay();
       return;
     }
 

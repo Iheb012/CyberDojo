@@ -1,0 +1,13 @@
+{# Écran du terminal CTF sans cadre : servi aux requêtes XHR de la fenêtre du jeu (assets/game/ctf-window.js). #}
+{% import 'ctf/_icones.html.twig' as ico %}
+{% block screen %}
+    <div class="win">
+        <nav class="side" aria-label="Navigation du terminal">
+            <a class="nav {{ section|default('') == 'bureau' ? 'on' }}" href="{{ path('app_ctf_bureau') }}" {{ section|default('') == 'bureau' ? 'aria-current="page"' }}>{{ ico.nav('bureau') }}<span>Mon bureau</span></a>
+            <a class="nav {{ section|default('') == 'equipe' ? 'on' }}" href="{{ path('app_ctf_equipe') }}" {{ section|default('') == 'equipe' ? 'aria-current="page"' }}>{{ ico.nav('equipe') }}<span>Mon équipe</span></a>
+            <a class="nav {{ section|default('') == 'missions' ? 'on' }}" href="{{ path('app_ctf_missions') }}" {{ section|default('') == 'missions' ? 'aria-current="page"' }}>{{ ico.nav('missions') }}<span>Mes missions</span></a>
+        </nav>
+        <div class="main"><div class="pane">{% block contenu %}{% endblock %}</div></div>
+    </div>
+{% endblock %}
+{% include 'ctf/_flashes.html.twig' %}
