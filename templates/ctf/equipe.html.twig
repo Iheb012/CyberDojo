@@ -1,0 +1,92 @@
+{% extends app.request.isXmlHttpRequest ? 'ctf/_fragment.html.twig' : 'ctf/layout.html.twig' %}
+{% import 'ctf/_icones.html.twig' as ico %}
+{% form_theme form_creer 'ctf/_form_theme.html.twig' %}
+{% form_theme form_code 'ctf/_form_theme.html.twig' %}
+
+{% block contenu %}
+<div data-controller="ctf-dialog" data-ctf-dialog-auto-value="{{ ouvrir ? 'dlg-' ~ ouvrir }}">
+    {% if equipe %}
+        {% set moi_membre = equipe.membreActif(moi) %}
+        <div class="card">
+            <div class="team-grid">
+                <div>
+                    <h2>Mon equipe</h2>
+                    <p class="mut" style="font-size:21px;margin:2px 0 6px">Details de l’equipe</p>
+                    <input class="field" readonly value="{{ equipe.nom }}" aria-label="Nom de l’équipe">
+                    <p style="font-size:24px;margin-top:10px">🏆 Team Rank: #{{ rang_equipe }}</p>
+                    <p style="font-size:21px;margin-top:6px" class="mut">Current Members: {{ equipe.nombreMembres() }} / {{ equipe.capacite }}</p>
+                    {% if moi_membre and moi_membre.role.value == 'capitaine' %}
+                        <p class="hint" style="margin-top:10px">Code d’invitation</p>
+                        <div class="row"><span class="code-box">{{ equipe.codeInvitation }}</span>
+                            <form method="post" action="{{ path('app_ctf_equipe_code') }}" class="mini"><input type="hidden" name="_token" value="{{ csrf_token('ctf_equipe') }}"><button class="btn sm" type="submit">Changer</button></form>
+                        </div>
+                    {% endif %}
+                </div>
+                <div>
+                    <p style="font-size:24px;margin-bottom:6px" class="mut">Current Members: <span style="color:var(--txt);margin-left:8px">{{ equipe.nombreMembres() }} / {{ equipe.capacite }}</span></p>
+                    <ul class="members">
+                        {% for m in equipe.membresActifs() %}
+                            <li><span class="mav" style="background:{{ ['#2fd45a', '#4aa3ff', '#a66bff', '#f08a2a', '#ff6ad5', '#ffe45a']|slice(loop.index0 % 6, 1)|first }}">{{ (m.user.email|first)|upper }}</span><span class="nm">{{ m.user.email|split('@')|first }}</span><span class="role">{{ m.role.label }}</span><span class="pip on-l"></span></li>
+                        {% endfor %}
+                    </ul>
+                    <div style="text-align:right;margin-top:8px">
+                        <form method="post" action="{{ path('app_ctf_equipe_quitter') }}" class="mini" data-controller="ctf-confirm" data-ctf-confirm-message-value="Quitter l’équipe « {{ equipe.nom }} » ?" data-action="submit->ctf-confirm#ask">
+                            <input type="hidden" name="_token" value="{{ csrf_token('ctf_equipe') }}"><button class="btn sm" type="submit">Quitter l’équipe</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% else %}
+        <div class="card"><h2>Mon equipe</h2><p class="mut" style="margin-top:8px;font-size:20px">Vous n’avez pas d’équipe. Rejoignez-en une ou créez la vôtre.</p></div>
+    {% endif %}
+
+    <div class="card opts" style="margin-top:12px">
+        <h3>Options d’équipe</h3>
+        <div class="opt3">
+            <button type="button" class="opt" data-action="ctf-dialog#open" data-ctf-dialog-id-param="dlg-rejoindre" {{ equipe ? 'disabled title="Quittez votre équipe d’abord"' }}>{{ ico.action('rejoindre') }}Rejoindre une equipe</button>
+            <button type="button" class="opt" data-action="ctf-dialog#open" data-ctf-dialog-id-param="dlg-inviter" {{ equipe ? '' : 'disabled title="Créez ou rejoignez une équipe d’abord"' }}>{{ ico.action('inviter') }}Inviter des amis</button>
+            <button type="button" class="opt" data-action="ctf-dialog#open" data-ctf-dialog-id-param="dlg-creer" {{ equipe ? 'disabled title="Quittez votre équipe d’abord"' }}>{{ ico.action('creer') }}Creer une nouvelle equipe</button>
+        </div>
+    </div>
+
+    <dialog class="dlg" id="dlg-rejoindre" data-action="click->ctf-dialog#backdrop">
+        <h3>Rejoindre une équipe</h3>
+        {{ form_start(form_code, {action: path('app_ctf_equipe_rejoindre_code'), attr: {class: 'dform'}}) }}
+            {{ form_row(form_code.code) }}
+            <div class="acts"><button type="submit" class="btn sm">Rejoindre avec ce code</button></div>
+        {{ form_end(form_code) }}
+        <h3 style="margin-top:14px;font-size:20px">Équipes ouvertes</h3>
+        <div class="team-list" style="display:grid;gap:8px">
+            {% for e in ouvertes %}
+                <form method="post" action="{{ path('app_ctf_equipe_rejoindre', {id: e.id}) }}" class="ch" style="margin:0">
+                    <input type="hidden" name="_token" value="{{ csrf_token('ctf_equipe') }}">
+                    <span class="t">{{ e.nom }}</span><span class="p">{{ e.nombreMembres() }} / {{ e.capacite }}</span>
+                    <button class="btn sm" type="submit">Rejoindre</button>
+                </form>
+            {% else %}
+                <p class="hint">Aucune équipe ouverte pour le moment.</p>
+            {% endfor %}
+        </div>
+        <div class="acts"><button type="button" class="btn sm" data-action="ctf-dialog#close">Fermer</button></div>
+    </dialog>
+
+    <dialog class="dlg" id="dlg-creer" data-action="click->ctf-dialog#backdrop">
+        <h3>Créer une nouvelle équipe</h3>
+        {{ form_start(form_creer, {action: path('app_ctf_equipe_creer'), attr: {class: 'dform'}}) }}
+            {{ form_row(form_creer.nom) }}
+            <p class="hint">Vous en serez le capitaine. Jusqu’à 6 membres.</p>
+            <div class="acts"><button type="button" class="btn sm" data-action="ctf-dialog#close">Annuler</button><button type="submit" class="btn sm">Créer</button></div>
+        {{ form_end(form_creer) }}
+    </dialog>
+
+    {% if equipe %}
+    <dialog class="dlg" id="dlg-inviter" data-action="click->ctf-dialog#backdrop" data-controller="ctf-copy">
+        <h3>Inviter des amis</h3>
+        <p class="hint">Transmettez ce code : il suffit de le saisir dans « Rejoindre une équipe ».</p>
+        <p style="margin:10px 0"><span class="code-box" data-ctf-copy-target="source">{{ equipe.codeInvitation }}</span></p>
+        <div class="acts"><button type="button" class="btn sm" data-action="ctf-dialog#close">Fermer</button><button type="button" class="btn sm" data-action="ctf-copy#copier">Copier le code</button></div>
+    </dialog>
+    {% endif %}
+</div>
+{% endblock %}

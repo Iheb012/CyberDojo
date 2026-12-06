@@ -1,0 +1,34 @@
+{% extends app.request.isXmlHttpRequest ? 'ctf/_fragment.html.twig' : 'ctf/layout.html.twig' %}
+{% set mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'] %}
+{% block screen %}
+<div class="mur">
+    <div class="murbody scores">
+        <h2>Top 6 du mois</h2>
+        <p class="mut">Joueurs ayant gagné le plus de points en CTF en {{ mois[debut|date('n') - 1] }} {{ debut|date('Y') }}.</p>
+        {% if top %}
+            <div class="podium">
+                {% for rang in [2, 1, 3] %}
+                    {% set l = top[rang - 1]|default(null) %}
+                    {% if l %}
+                        <div class="step step-{{ rang }}">
+                            <span class="medal">{{ rang }}</span>
+                            <b>{{ l.nom }}</b>
+                            <span class="pts">{{ l.points }} pts</span>
+                        </div>
+                    {% else %}
+                        <div class="step step-{{ rang }} vide"><span class="medal">{{ rang }}</span><b>—</b></div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            <ol class="toplist" start="4">
+                {% for rang in 4..6 %}
+                    {% set l = top[rang - 1]|default(null) %}
+                    <li{{ l ? '' : ' class=vide' }}><span class="no">{{ rang }}</span><b>{{ l ? l.nom : '—' }}</b><span class="pts">{{ l ? l.points ~ ' pts · ' ~ l.defis ~ ' flag(s)' : '' }}</span></li>
+                {% endfor %}
+            </ol>
+        {% else %}
+            <p class="mut">Aucun flag validé ce mois-ci : à vous de jouer !</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

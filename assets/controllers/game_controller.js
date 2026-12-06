@@ -5,6 +5,7 @@ import { fetchMap, loadImage, preloadNeighbors } from '../game/map-loader.js';
 import { loadCharacter } from '../game/character.js';
 import { MapEditor } from '../game/map-editor.js';
 import { GameTerminal } from '../game/terminal.js';
+import { CtfWindow } from '../game/ctf-window.js';
 
 const DIRECTIONS = {
   ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
@@ -51,6 +52,19 @@ const MUSIC_VOLUME = 0.2;
 const LOADER_MIN_MS = 900;
 // Resolution of the skin previews (CSS scales them, pixelated).
 const SKIN_PREVIEW = 128;
+// Shop window (the artwork is in English): change the wording here.
+const SHOP_PER_PAGE = 15; // 5 columns x 3 rows
+const SHOP_TABS = ['Skins', 'Accessories', 'Titles', 'Emotes', 'Misc']; // only Skins exists for now
+const SHOP = {
+  purchase: 'Purchase',
+  equip: 'Equip',
+  equipped: 'Equipped',
+  owned: 'Owned',
+  poor: 'Not enough coins.',
+  soon: (tab) => `${tab}: coming soon.`,
+  bought: (name) => `${name} unlocked!`,
+  description: 'A fresh look for your character.',
+};
 
 // Build DOM nodes with textContent only: never innerHTML with server text.
 function el(tag, className, text) {
@@ -63,6 +77,19 @@ function el(tag, className, text) {
 function isSafeUrl(url) {
   return typeof url === 'string'
     && ((url.startsWith('/') && !url.startsWith('//')) || /^https?:\/\//i.test(url));
+}
+
+/**
+ * CTF room windows. system: desk (bureau / équipe / missions); ctf-01..04: the arena of the player's PC;
+ * scoreboard: top players of the month; corkboard: announcements, reports, feedback.
+ */
+function ctfPageFor(mapId, id) {
+  if (mapId !== 'ctf') return null;
+  if (id === 'system') return { url: '/ctf', kind: 'desk', title: '[CTF] Arena v1.0' };
+  if (id === 'scoreboard') return { url: '/ctf/scores', kind: 'desk', title: 'Tableau des scores' };
+  if (id === 'corkboard') return { url: '/ctf/mur', kind: 'desk', title: 'Mur des annonces' };
+  const match = /^ctf-0([1-4])$/.exec(id ?? '');
+  return match ? { url: `/ctf/poste/${match[1]}`, kind: 'arena', title: '' } : null;
 }
 
 export default class extends Controller {
@@ -79,6 +106,8 @@ export default class extends Controller {
     skinShop: String,
     coin: String,
     terminal: String,
+    ctf: String,
+    ctfArena: String,
     user: String,
     roles: Array,
     sprites: Object,
@@ -388,6 +417,8 @@ export default class extends Controller {
 
       // Warm the neighbouring rooms only after this one is on screen.
       preloadNeighbors(map, this.mapsValue).catch((error) => console.warn(error));
+      // CTF room: fetch the CTF desk now so the computers open the window instantly.
+      if (id === 'ctf') CtfWindow.warm();
       return true;
     } catch (error) {
       console.error(error);
@@ -512,6 +543,11 @@ export default class extends Controller {
       this.openTerminal();
       return;
     }
+    const ctfPage = target.kind === 'interactable' ? ctfPageFor(this.map?.id, target.data?.id) : null;
+    if (ctfPage) {
+      this.openCtf(ctfPage);
+      return;
+    }
     this.engine.setMessage?.(target.title ?? '');
   }
 
@@ -593,28 +629,24 @@ export default class extends Controller {
       missingArt('');
     }
 
-    // The artwork already draws the title, the coin box and "Exit Terminal":
-    // transparent buttons sit on top of the drawn X and exit key.
-    const closeX = el('button', 'game-shop-hit game-shop-close');
-    closeX.type = 'button';
-    closeX.setAttribute('aria-label', TEXT.skinClose);
-    closeX.addEventListener('click', () => this.closeOverlay());
-    const exit = el('button', 'game-shop-hit game-shop-exit');
-    exit.type = 'button';
-    exit.setAttribute('aria-label', TEXT.skinExit);
-    exit.addEventListener('click', () => this.closeOverlay());
+    const hit = (className, label, onClick) => {
+      const button = el('button', `game-shop-hit ${className}`);
+      button.type = 'button';
+      button.setAttribute('aria-label', label);
+      button.addEventListener('click', onClick);
+      return button;
+    };
+    const coinIcon = () => {
+      const coin = el('img', 'shop-coin');
+      coin.alt = '';
+      if (this.coinValue) coin.src = this.coinValue;
+      return coin;
+    };
 
-    const status = el('p', 'game-shop-status');
-    status.setAttribute('aria-live', 'polite');
-    const balanceBox = el('div', 'game-shop-balance');
-    const balance = el('span');
-    balanceBox.append(balance);
-    const grid = el('div', 'game-shop-grid');
-    panel.append(closeX, status, balanceBox, grid, exit);
-    overlay.append(panel);
-
-    const variants = Object.entries(this.character.config.variants)
-      .filter(([, variant]) => variant.shop !== false);
+    const config = this.character.config;
+    const variants = Object.entries(config.variants).filter(([, variant]) => variant.shop !== false);
+    const index = new Map(variants.map(([id], position) => [id, position]));
+    const pages = Math.max(1, Math.ceil(variants.length / SHOP_PER_PAGE));
 
     // One shared crop and scale so every skin is drawn at the same size.
     const bounds = variants.map(([, variant]) => this.skinFrameBounds(variant));
@@ -626,132 +658,223 @@ export default class extends Controller {
       y1: Math.max(...known.map((b) => b.y1)),
     } : null;
 
-    const drawPreview = (canvas, variant, bound) => {
+    const paint = (canvas, id) => {
       const ctx = canvas.getContext('2d');
+      const variant = config.variants[id];
+      if (!ctx || !variant) return;
       const image = this.character.images[variant.src];
-      if (!ctx || !image) return;
+      if (!image) return;
+      const bound = index.has(id) ? bounds[index.get(id)] : this.skinFrameBounds(variant);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.imageSmoothingEnabled = false;
       const fw = Number(variant.frameWidth) || 32;
       const fh = Number(variant.frameHeight) || fw;
       const crop = box && bound
         ? { sx: bound.sx + box.x0, sy: bound.sy + box.y0, w: box.x1 - box.x0, h: box.y1 - box.y0 }
         : { sx: 0, sy: 0, w: Math.min(fw, image.width), h: Math.min(fh, image.height) };
-      const scale = Math.max(1, Math.floor(Math.min(SKIN_PREVIEW / crop.w, SKIN_PREVIEW / crop.h)));
+      const size = canvas.width;
+      const scale = Math.max(1, Math.floor(Math.min(size / crop.w, size / crop.h)));
       const w = crop.w * scale;
       const h = crop.h * scale;
-      ctx.drawImage(
-        image, crop.sx, crop.sy, crop.w, crop.h,
-        Math.round((SKIN_PREVIEW - w) / 2), SKIN_PREVIEW - h, w, h,
-      );
+      ctx.drawImage(image, crop.sx, crop.sy, crop.w, crop.h, Math.round((size - w) / 2), size - h, w, h);
     };
+    const canvasOf = (size, label) => {
+      const canvas = el('canvas', 'shop-canvas');
+      canvas.width = size;
+      canvas.height = size;
+      canvas.setAttribute('role', 'img');
+      if (label) canvas.setAttribute('aria-label', label);
+      return canvas;
+    };
+    const thumbs = new Map(variants.map(([id, variant]) => {
+      const canvas = canvasOf(SKIN_PREVIEW, variant.name ?? id);
+      paint(canvas, id);
+      return [id, canvas];
+    }));
 
-    const cards = [];
+    // --- header: balance and close ---
+    const topAmount = el('span');
+    const topBalance = el('div', 'shop-top-balance');
+    topBalance.append(coinIcon(), topAmount);
+    const closeX = hit('game-shop-close', TEXT.skinClose, () => this.closeOverlay());
+
+    // --- toast ---
+    const status = el('p', 'game-shop-status');
+    status.setAttribute('aria-live', 'polite');
     let flashTimer = null;
-    const showStatus = () => {
-      const selected = this.character.config.variants[this.character.variantId];
-      status.textContent = TEXT.skinStatus(selected?.name ?? '');
-    };
     const flash = (message) => {
       status.textContent = message;
+      status.classList.add('is-on');
       clearTimeout(flashTimer);
       flashTimer = setTimeout(() => {
         flashTimer = null;
-        showStatus();
+        status.classList.remove('is-on');
       }, 2200);
     };
-    const render = () => {
-      cards.forEach((card) => card.update());
-      balance.textContent = this.coins.toLocaleString('fr-FR');
-      if (!flashTimer) showStatus();
+
+    // --- tabs drawn in the artwork: only Skins exists ---
+    const tabHits = SHOP_TABS.map((label, position) => hit(
+      `shop-tab shop-tab-${position}`,
+      label,
+      () => { if (position > 0) flash(SHOP.soon(label)); },
+    ));
+    tabHits[0].setAttribute('aria-pressed', 'true');
+
+    // --- left: what the player wears now ---
+    const wearCanvas = canvasOf(192, 'Skin équipé');
+    const wear = el('div', 'shop-wear');
+    wear.append(el('span', 'shop-platform'), wearCanvas);
+    // Name plate under the portrait. It also covers the balance box painted in the artwork, so the
+    // balance is only shown once, in the header.
+    const wearName = el('div', 'shop-wearname');
+
+    // --- centre: the grid and its pages ---
+    const grid = el('div', 'shop-grid');
+    const prev = el('button', 'shop-page-btn', '◀');
+    const next = el('button', 'shop-page-btn', '▶');
+    prev.type = 'button';
+    next.type = 'button';
+    prev.setAttribute('aria-label', 'Page précédente');
+    next.setAttribute('aria-label', 'Page suivante');
+    const pageLabel = el('span', 'shop-page-label');
+    const pager = el('div', 'shop-pager');
+    pager.append(prev, pageLabel, next);
+    pager.hidden = pages <= 1;
+
+    // --- right: the selected skin ---
+    const detailCanvas = canvasOf(256, '');
+    const stage = el('div', 'shop-stage');
+    stage.append(el('span', 'shop-platform'), detailCanvas);
+    const detailName = el('h3', 'shop-detail-name');
+    const detailDesc = el('p', 'shop-detail-desc');
+    const detail = el('div', 'shop-detail');
+    detail.append(stage, detailName, detailDesc);
+
+    const priceRow = el('div', 'shop-price');
+    const action = el('button', 'shop-action');
+    action.type = 'button';
+    const buy = el('div', 'shop-buy');
+    buy.append(priceRow, action);
+
+    panel.append(topBalance, closeX, ...tabHits, pager, wear, wearName, grid, detail, buy, status);
+    overlay.append(panel);
+
+    // --- state ---
+    const isOwned = (id, price) => price === 0 || this.ownedSkins.has(id);
+    let selected = index.has(this.character.variantId) ? this.character.variantId : variants[0]?.[0];
+    let page = Math.floor((index.get(selected) ?? 0) / SHOP_PER_PAGE);
+
+    const renderGrid = () => {
+      grid.replaceChildren();
+      const slice = variants.slice(page * SHOP_PER_PAGE, (page + 1) * SHOP_PER_PAGE);
+      for (const [id, variant] of slice) {
+        const price = Number(variant.price) || 0;
+        const equipped = this.character.variantId === id;
+        const owned = isOwned(id, price);
+        const slot = el('button', 'shop-slot');
+        slot.type = 'button';
+        slot.classList.toggle('is-selected', id === selected);
+        slot.classList.toggle('is-equipped', equipped);
+        slot.classList.toggle('is-owned', owned && !equipped);
+        slot.setAttribute('aria-pressed', String(id === selected));
+        slot.setAttribute('aria-label', variant.name ?? id);
+        const frame = el('span', 'shop-slot-img');
+        frame.append(thumbs.get(id));
+        const tag = el('span', 'shop-slot-tag');
+        if (equipped) tag.append(SHOP.equipped);
+        else if (owned) tag.append(SHOP.owned);
+        else tag.append(coinIcon(), el('span', '', String(price)));
+        slot.append(frame, tag);
+        slot.addEventListener('click', () => {
+          selected = id;
+          renderAll();
+        });
+        grid.append(slot);
+      }
+      for (let empty = slice.length; empty < SHOP_PER_PAGE; empty += 1) {
+        const locked = el('span', 'shop-slot is-locked');
+        locked.setAttribute('aria-hidden', 'true');
+        locked.innerHTML = '<span class="shop-slot-img"><svg viewBox="0 0 24 24" width="40%" height="40%"><path d="M7 11V8a5 5 0 0 1 10 0v3h1.5A1.5 1.5 0 0 1 20 12.5v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 20.5v-8A1.5 1.5 0 0 1 5.5 11H7Zm2 0h6V8a3 3 0 0 0-6 0v3Z" fill="currentColor"/></svg></span><span class="shop-slot-tag"></span>';
+        grid.append(locked);
+      }
+      pageLabel.textContent = `${page + 1} / ${pages}`;
+      prev.disabled = page <= 0;
+      next.disabled = page >= pages - 1;
     };
 
-    variants.forEach(([id, variant], index) => {
-      const name = variant.name ?? id;
+    const renderDetail = () => {
+      const entry = variants[index.get(selected)];
+      if (!entry) return;
+      const [id, variant] = entry;
       const price = Number(variant.price) || 0;
+      const equipped = this.character.variantId === id;
+      const owned = isOwned(id, price);
+      paint(detailCanvas, id);
+      detailCanvas.setAttribute('aria-label', variant.name ?? id);
+      detailName.textContent = variant.name ?? id;
+      detailDesc.textContent = variant.description || SHOP.description;
+      if (owned) priceRow.replaceChildren(el('span', 'shop-owned', SHOP.owned));
+      else priceRow.replaceChildren(coinIcon(), el('span', '', String(price)));
+      action.textContent = equipped ? SHOP.equipped : owned ? SHOP.equip : SHOP.purchase;
+      action.disabled = equipped;
+      action.classList.toggle('is-poor', !owned && this.coins < price);
+    };
 
-      const card = el('article', 'skin-card');
-      const photo = el('div', 'skin-photo');
-      const canvas = el('canvas', 'skin-thumb');
-      canvas.width = SKIN_PREVIEW;
-      canvas.height = SKIN_PREVIEW;
-      canvas.setAttribute('role', 'img');
-      canvas.setAttribute('aria-label', name);
-      drawPreview(canvas, variant, bounds[index]);
-      photo.append(canvas);
+    const renderAll = () => {
+      topAmount.textContent = String(this.coins);
+      wearName.textContent = config.variants[this.character.variantId]?.name ?? '';
+      paint(wearCanvas, this.character.variantId);
+      renderGrid();
+      renderDetail();
+    };
 
-      const info = el('div', 'skin-info');
-      const label = el('span', 'skin-name', name);
-      const action = el('button', 'skin-action');
-      action.type = 'button';
-      info.append(label, action);
-      card.append(photo, info);
-
-      const isOwned = () => price === 0 || this.ownedSkins.has(id);
-
-      const update = () => {
-        const equipped = this.character.variantId === id;
-        const owned = isOwned();
-        const poor = !owned && this.coins < price;
-        card.classList.toggle('is-equipped', equipped);
-        card.classList.toggle('is-owned', owned);
-        action.classList.toggle('is-equipped', equipped);
-        action.classList.toggle('is-owned', owned && !equipped);
-        action.classList.toggle('is-buy', !owned);
-        action.classList.toggle('is-poor', poor);
-        action.disabled = equipped;
-        action.removeAttribute('aria-label');
-        if (equipped) {
-          action.replaceChildren(TEXT.skinEquippedButton);
-        } else if (owned) {
-          action.replaceChildren(TEXT.skinEquip);
-        } else {
-          const coin = el('img', 'skin-coin');
-          coin.alt = '';
-          if (this.coinValue) coin.src = this.coinValue;
-          action.replaceChildren(coin, el('span', 'skin-price', String(price)));
-          action.setAttribute('aria-label', TEXT.skinBuyLabel(name, price));
-        }
-      };
-
-      action.addEventListener('click', async () => {
-        if (action.disabled) return;
-        action.disabled = true;
-        try {
-          let message = null;
-          if (!isOwned()) {
-            if (this.coins < price) {
-              flash(TEXT.skinPoor);
-              return;
-            }
-            // The server checks the price and the balance; the answer is the new wallet.
-            const bought = await this.api(`/skins/${encodeURIComponent(id)}/acheter`, { method: 'POST' });
-            if (!bought.ok) {
-              flash(bought.data?.error ?? TEXT.serverError);
-              return;
-            }
-            this.applyProfile(bought.data);
-            message = TEXT.skinBought(name);
-          }
-          if (!(await this.equipSkin(id))) {
-            flash(TEXT.serverError);
-            return;
-          }
-          clearTimeout(flashTimer);
-          flashTimer = null;
-          if (message) flash(message);
-        } catch (error) {
-          console.error(error);
-          flash(TEXT.serverError);
-        } finally {
-          render();
-        }
-      });
-
-      cards.push({ update });
-      grid.append(card);
+    prev.addEventListener('click', () => {
+      page = Math.max(0, page - 1);
+      renderGrid();
+    });
+    next.addEventListener('click', () => {
+      page = Math.min(pages - 1, page + 1);
+      renderGrid();
     });
 
-    render();
+    action.addEventListener('click', async () => {
+      if (action.disabled) return;
+      const entry = variants[index.get(selected)];
+      if (!entry) return;
+      const [id, variant] = entry;
+      const name = variant.name ?? id;
+      const price = Number(variant.price) || 0;
+      action.disabled = true;
+      try {
+        let message = null;
+        if (!isOwned(id, price)) {
+          if (this.coins < price) {
+            flash(SHOP.poor);
+            return;
+          }
+          // The server checks the price and the balance; the answer is the new wallet.
+          const bought = await this.api(`/skins/${encodeURIComponent(id)}/acheter`, { method: 'POST' });
+          if (!bought.ok) {
+            flash(bought.data?.error ?? TEXT.serverError);
+            return;
+          }
+          this.applyProfile(bought.data);
+          message = SHOP.bought(name);
+        }
+        if (!(await this.equipSkin(id))) {
+          flash(TEXT.serverError);
+          return;
+        }
+        if (message) flash(message);
+      } catch (error) {
+        console.error(error);
+        flash(TEXT.serverError);
+      } finally {
+        renderAll();
+      }
+    });
+
+    renderAll();
     return overlay;
   }
 
@@ -768,6 +891,23 @@ export default class extends Controller {
     }
     this.engine?.setVariant?.(id);
     return true;
+  }
+
+  // --- CTF room computers: CTF window built into the game ---
+
+  openCtf(page) {
+    if (this.overlay || this.opening) return;
+    this.input.clear();
+    const win = new CtfWindow({
+      art: page.kind === 'arena' ? this.ctfArenaValue : this.ctfValue,
+      kind: page.kind,
+      title: page.title,
+      close: () => this.closeOverlay(),
+    });
+    this.overlay = win.element;
+    this.overlayCleanup = () => win.destroy();
+    this.element.appendChild(this.overlay);
+    win.open(page.url);
   }
 
   // --- dojo computer: terminal window ---
@@ -1047,7 +1187,11 @@ export default class extends Controller {
       const exitShop = (event.key === 'e' || event.key === 'E')
         && !event.repeat
         && this.overlay.classList.contains('is-shop');
-      if (event.key === 'Escape' || exitShop) this.closeOverlay();
+      const ctf = this.overlay.classList.contains('is-ctf');
+      const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(event.target?.tagName ?? '')
+        || Boolean(this.overlay.querySelector('dialog[open]'));
+      const exitCtf = ctf && !typing && !event.repeat && ['e', 'E', 'Escape'].includes(event.key);
+      if ((event.key === 'Escape' && !ctf) || exitShop || exitCtf) this.closeOverlay();
       return;
     }
 

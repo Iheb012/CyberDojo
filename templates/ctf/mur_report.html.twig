@@ -1,0 +1,43 @@
+{% extends app.request.isXmlHttpRequest ? 'ctf/_fragment.html.twig' : 'ctf/layout.html.twig' %}
+{% form_theme form 'ctf/_form_theme.html.twig' %}
+{% block screen %}
+<div class="mur">
+    {% include 'ctf/_mur_onglets.html.twig' %}
+    <div class="murbody twocol">
+        <section class="card">
+            <h3>Signaler un joueur</h3>
+            <p class="hint">Triche, partage de flags, comportement abusif… Un administrateur examinera le ticket.</p>
+            {{ form_start(form, {attr: {class: 'dform'}}) }}
+            {{ form_row(form.cible) }}
+            {{ form_row(form.motif) }}
+            {{ form_row(form.ctf) }}
+            {{ form_row(form.description) }}
+            <div class="acts"><button type="submit" class="btn sm">Envoyer le signalement</button></div>
+            {{ form_end(form) }}
+        </section>
+        <section class="tickets">
+            <h3>{{ admin ? 'Tickets des joueurs' : 'Mes signalements' }}</h3>
+            {% for t in tickets %}
+                <article class="ticket">
+                    <header>
+                        <b>{{ noms[t.cible.id]|default('Joueur') }}</b>
+                        <span class="atag {{ {ouvert: 'atag-ctf', traite: 'atag-ok', rejete: 'atag-ko'}[t.statut.value] }}">{{ t.statut.label }}</span>
+                    </header>
+                    <p class="hint">{{ t.motif.label }}{% if t.ctf %} · {{ t.ctf.titre }}{% endif %} · {{ t.createdAt|date('d/m/Y H:i') }}{% if admin %} · par {{ noms[t.auteur.id]|default('Joueur') }}{% endif %}</p>
+                    <p>{{ t.description|nl2br }}</p>
+                    {% if admin %}
+                        <form method="post" action="{{ path('app_ctf_mur_report_statut', {id: t.id}) }}" class="mini row">
+                            <input type="hidden" name="_token" value="{{ csrf_token('ctf_ticket') }}">
+                            <button class="btn sm" name="statut" value="traite">Traité</button>
+                            <button class="btn sm" name="statut" value="rejete">Rejeter</button>
+                            <button class="btn sm" name="statut" value="ouvert">Rouvrir</button>
+                        </form>
+                    {% endif %}
+                </article>
+            {% else %}
+                <p class="mut">{{ admin ? 'Aucun ticket.' : 'Vous n’avez encore signalé personne.' }}</p>
+            {% endfor %}
+        </section>
+    </div>
+</div>
+{% endblock %}
