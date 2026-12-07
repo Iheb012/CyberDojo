@@ -1,0 +1,62 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Admin Défi de la semaine — CyberDojo{% endblock %}
+
+{% block body %}
+{% include 'admin/_nav.html.twig' %}
+
+<section class="cd-hero">
+    <div>
+        <h1>Défi de la semaine</h1>
+        <p class="cd-subtitle">Majoration de 50 % des points sur la première résolution pendant la période active.</p>
+    </div>
+    <a class="cd-btn cd-btn-primary" href="{{ path('admin_weekly_new') }}">+ Programmer un défi</a>
+</section>
+
+{% if current %}
+    <div class="cd-card cd-card-weekly" style="margin-bottom: 1.5rem;">
+        <span class="cd-tag cd-tag-weekly">Actif actuellement</span>
+        <h2 style="margin: 0.5rem 0 0.25rem;">{{ current.challenge.titre }}</h2>
+        <p class="cd-subtitle" style="margin: 0;">
+            Du {{ current.debut|date('d/m/Y H:i') }} au {{ current.fin|date('d/m/Y H:i') }}
+            · {{ (current.challenge.points * 1.5)|round }} pts
+        </p>
+    </div>
+{% endif %}
+
+<div class="cd-card">
+    {% if defis is empty %}
+        <p class="cd-subtitle" style="margin-bottom: 0;">Aucun défi programmé.</p>
+    {% else %}
+        <div class="cd-table-wrap">
+            <table class="cd-table">
+                <thead>
+                    <tr>
+                        <th>Challenge</th>
+                        <th>Début</th>
+                        <th>Fin</th>
+                        <th>Points (+50 %)</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for defi in defis %}
+                        <tr>
+                            <td><strong>{{ defi.challenge.titre }}</strong></td>
+                            <td class="cd-mono">{{ defi.debut|date('d/m/Y H:i') }}</td>
+                            <td class="cd-mono">{{ defi.fin|date('d/m/Y H:i') }}</td>
+                            <td class="cd-mono">{{ (defi.challenge.points * 1.5)|round }}</td>
+                            <td>
+                                <form method="post" action="{{ path('admin_weekly_delete', {id: defi.id}) }}" onsubmit="return confirm('Retirer ce défi ?');">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('delete-weekly' ~ defi.id) }}">
+                                    <button class="cd-btn cd-btn-danger cd-btn-sm" type="submit">Retirer</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

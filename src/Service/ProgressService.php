@@ -46,6 +46,13 @@ final class ProgressService
             ->getSingleScalarResult() > 0;
     }
 
+    public function hasUnlockedHint(User $user, Challenge $challenge): bool
+    {
+        return null !== $this->entityManager
+            ->getRepository(IndiceDebloque::class)
+            ->findOneBy(['user' => $user, 'challenge' => $challenge]);
+    }
+
     /**
      * Checks a flag. Points and coins are awarded once per challenge and player.
      *

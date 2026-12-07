@@ -23,6 +23,13 @@ class Category
     private ?string $description = null;
 
     /**
+     * Game room that shows this category's courses (a id of config/packages/game.yaml
+     * such as "course_web"). Null: the category is only reachable from the course lobby.
+     */
+    #[ORM\Column(length: 50, nullable: true)]
+    private ?string $salle = null;
+
+    /**
      * @var Collection<int, Course>
      */
     #[ORM\OneToMany(targetEntity: Course::class, mappedBy: 'category', orphanRemoval: true)]
@@ -58,6 +65,18 @@ class Category
     public function setDescription(?string $description): static
     {
         $this->description = $description;
+
+        return $this;
+    }
+
+    public function getSalle(): ?string
+    {
+        return $this->salle;
+    }
+
+    public function setSalle(?string $salle): static
+    {
+        $this->salle = $salle !== null && trim($salle) !== '' ? trim($salle) : null;
 
         return $this;
     }

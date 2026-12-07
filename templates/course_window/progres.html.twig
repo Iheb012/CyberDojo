@@ -1,0 +1,29 @@
+{% extends app.request.isXmlHttpRequest ? 'course_window/_fragment.html.twig' : 'course_window/layout.html.twig' %}
+{% import 'course_window/_macros.html.twig' as m %}
+
+{% block crumbs %}
+    <a href="{{ path('app_course_win_room', {salle: 'all'}) }}">&larr; Cours</a>
+    <span class="cw-here">Mon progrès</span>
+{% endblock %}
+
+{% block contenu %}
+    <h2>Mon progrès</h2>
+    <p class="cw-mut">{{ user.points }} points · {{ user.coins }} pièces</p>
+
+    {% for group in groups %}
+        {% if group.courses %}
+            <section class="cw-group">
+                <h3>{{ group.category.name }}</h3>
+                {% for row in group.courses %}
+                    <a class="cw-card" href="{{ path('app_course_win_course', {id: row.course.id}) }}">
+                        <b>{{ row.course.titre }}</b>
+                        <span class="cw-count">{{ row.modulesDone }}/{{ row.modulesTotal }} modules terminés</span>
+                        {{ m.bar(row.modulesDone, row.modulesTotal) }}
+                    </a>
+                {% endfor %}
+            </section>
+        {% endif %}
+    {% else %}
+        <p class="cw-mut">Aucun cours disponible pour le moment.</p>
+    {% endfor %}
+{% endblock %}

@@ -8,7 +8,7 @@ use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 
 /**
- * One challenge per slot of the nine hand-painted rooms.
+ * One challenge per slot of the dojo, CTF and rewards rooms (the course rooms are in CourseFixtures).
  *
  * The slot id is the bridge between server data and assets/game/maps/*.json:
  * EngineV2 draws a challenge at the centre of the slot rectangle whose id
@@ -41,35 +41,9 @@ class ChallengeFixtures extends Fixture
             'Le serveur qui garde la ceinture noire. Seuls les meilleurs obtiennent le flag.',
             'CYBERDOJO{black_belt}', 'Additionnez les points des épreuves précédentes.', 10);
 
-        $this->loadCourse($manager, 'course_web', 'web', 9, 'Défi Web', 'terminal',
-            'Trouvez la faille dans cette page web.');
-        $this->loadCourse($manager, 'course_crypto', 'crypto', 8, 'Défi Crypto', 'coffre',
-            'Déchiffrez le message pour révéler le flag.');
-        $this->loadCourse($manager, 'course_osint', 'osint', 5, 'Défi OSINT', 'serveur',
-            'Croisez les sources publiques pour retrouver le flag.');
-        $this->loadCourse($manager, 'course_reseaux', 'reseaux', 4, 'Défi Réseaux', 'terminal',
-            'Analysez le trafic réseau pour isoler le flag.');
+        // Course rooms (course_*) hold modules, not loose challenges: see CourseFixtures.
 
         $manager->flush();
-    }
-
-    /**
-     * Generates <prefix>-01 .. <prefix>-NN. The last OSINT slot is the central
-     * table, drawn as osint-05 in course_osint.json.
-     */
-    private function loadCourse(
-        ObjectManager $manager, string $salle, string $prefix, int $count,
-        string $label, string $type, string $enonce,
-    ): void {
-        for ($i = 1; $i <= $count; $i += 1) {
-            $this->makeSlot($manager, $salle, sprintf('%s-%02d', $prefix, $i),
-                sprintf('%s %02d', $label, $i),
-                $i <= 3 ? 'facile' : ($i <= 6 ? 'moyen' : 'difficile'),
-                $i <= 3 ? 10 : ($i <= 6 ? 20 : 30),
-                $type, $enonce,
-                sprintf('CYBERDOJO{%s_%02d}', $prefix, $i),
-                $i === 1 ? 'Commencez par observer les indices visibles dans la salle.' : null, 5);
-        }
     }
 
     private function makeSlot(

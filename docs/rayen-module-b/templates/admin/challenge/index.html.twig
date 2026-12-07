@@ -1,0 +1,79 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Admin Challenges — CyberDojo{% endblock %}
+
+{% block body %}
+{% include 'admin/_nav.html.twig' %}
+
+<section class="cd-hero">
+    <div>
+        <h1>Gestion des challenges</h1>
+        <p class="cd-subtitle">Les flags saisis sont hachés à l'enregistrement et jamais réaffichés.</p>
+    </div>
+    <a class="cd-btn cd-btn-primary" href="{{ path('admin_challenge_new') }}">+ Nouveau challenge</a>
+</section>
+
+<div class="cd-card">
+    {% if challenges is empty %}
+        <p class="cd-subtitle" style="margin-bottom: 0;">Aucun challenge enregistré.</p>
+    {% else %}
+        <div class="cd-table-wrap">
+            <table class="cd-table">
+                <thead>
+                    <tr>
+                        <th>Titre</th>
+                        <th>Catégorie</th>
+                        <th>Difficulté</th>
+                        <th>Points</th>
+                        <th>Jeu 2D</th>
+                        <th>Statut</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for challenge in challenges %}
+                        <tr>
+                            <td>
+                                <strong>{{ challenge.titre }}</strong>
+                                {% if challenge.fichierNomOriginal %}
+                                    <div class="cd-subtitle" style="font-size: 0.78rem;">PJ : {{ challenge.fichierNomOriginal }}</div>
+                                {% endif %}
+                            </td>
+                            <td><span class="cd-tag">{{ challenge.categorie }}</span></td>
+                            <td><span class="cd-tag cd-tag-{{ challenge.difficulte.value }}">{{ challenge.difficulte.label }}</span></td>
+                            <td class="cd-mono">{{ challenge.points }}</td>
+                            <td class="cd-subtitle" style="font-size: 0.85rem;">
+                                {% if challenge.salle %}
+                                    {{ challenge.salle }} · {{ challenge.typeObjet|default('terminal') }}
+                                    {% if challenge.posX is not null and challenge.posY is not null %}
+                                        ({{ challenge.posX }}, {{ challenge.posY }})
+                                    {% endif %}
+                                {% else %}
+                                    —
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if challenge.actif %}
+                                    <span class="cd-tag cd-tag-facile">Actif</span>
+                                {% else %}
+                                    <span class="cd-tag">Inactif</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div style="display:flex; gap:0.45rem; flex-wrap:wrap;">
+                                    <a class="cd-btn cd-btn-ghost cd-btn-sm" href="{{ path('admin_challenge_show', {id: challenge.id}) }}">Voir</a>
+                                    <a class="cd-btn cd-btn-ghost cd-btn-sm" href="{{ path('admin_challenge_edit', {id: challenge.id}) }}">Modifier</a>
+                                    <form method="post" action="{{ path('admin_challenge_delete', {id: challenge.id}) }}" onsubmit="return confirm('Supprimer ce challenge ?');">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('delete-challenge' ~ challenge.id) }}">
+                                        <button class="cd-btn cd-btn-danger cd-btn-sm" type="submit">Supprimer</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

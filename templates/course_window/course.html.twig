@@ -1,0 +1,33 @@
+{% extends app.request.isXmlHttpRequest ? 'course_window/_fragment.html.twig' : 'course_window/layout.html.twig' %}
+{% import 'course_window/_macros.html.twig' as m %}
+
+{% block crumbs %}
+    <a href="{{ path('app_course_win_room', {salle: course.category.salle ?? 'all'}) }}">&larr; Cours</a>
+    <span class="cw-here">{{ course.titre }}</span>
+{% endblock %}
+
+{% block contenu %}
+    <h2>{{ course.titre }}</h2>
+    <p class="cw-mut">{{ course.niveau }}{% if course.description %} · {{ course.description }}{% endif %}</p>
+
+    <ol class="cw-list">
+        {% for row in modules %}
+            {% set st = row.status %}
+            <li>
+                {% if st.state == 'verrouille' %}
+                    <span class="cw-card is-locked">
+                {% else %}
+                    <a class="cw-card" href="{{ path('app_course_win_module', {id: row.module.id}) }}">
+                {% endif %}
+                    <b>{{ row.module.titre }}</b>
+                    {{ m.state(st.state) }}
+                    <span class="cw-count">
+                        {{ st.challengesSolved }}/{{ st.challengesTotal }} défis · {{ st.labsSolved }}/{{ st.labsTotal }} labs
+                    </span>
+                {% if st.state == 'verrouille' %}</span>{% else %}</a>{% endif %}
+            </li>
+        {% else %}
+            <li class="cw-mut">Ce cours n’a pas encore de module.</li>
+        {% endfor %}
+    </ol>
+{% endblock %}

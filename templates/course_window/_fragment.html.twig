@@ -1,0 +1,9 @@
+{# Écran de la fenêtre de cours sans cadre : servi aux requêtes XHR du jeu (assets/game/course-window.js). #}
+{% block screen %}
+    <div class="cw">
+        <nav class="cw-top" aria-label="Navigation des cours">
+            {% block crumbs %}{% endblock %}
+        </nav>
+        <div class="cw-main"><div class="cw-pane">{% block contenu %}{% endblock %}</div></div>
+    </div>
+{% endblock %}

@@ -1,0 +1,17 @@
+# CyberDojo lab : « Site oublié ».
+# Lancez : docker compose up -d      puis ouvrez http://localhost:8080
+# Arrêtez : docker compose down
+# La cible n'écoute que sur 127.0.0.1 : elle n'est pas accessible depuis le réseau.
+services:
+  site:
+    image: nginx:1.27-alpine
+    ports:
+      - "127.0.0.1:8080:80"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        mkdir -p /usr/share/nginx/html/old-site
+        echo '<h1>Boutique Dojo</h1><p>Bientot en ligne.</p>' > /usr/share/nginx/html/index.html
+        printf 'User-agent: *\nDisallow: /old-site/\n' > /usr/share/nginx/html/robots.txt
+        echo Q1lCRVJET0pPe2RvY2tlcl93ZWJfaGlkZGVuX2ZpbGVzfQ== | base64 -d > /usr/share/nginx/html/old-site/notes.txt
+        exec nginx -g 'daemon off;'

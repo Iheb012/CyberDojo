@@ -1,0 +1,67 @@
+{% extends app.request.isXmlHttpRequest ? 'course_window/_fragment.html.twig' : 'course_window/layout.html.twig' %}
+{% import 'course_window/_macros.html.twig' as m %}
+
+{% block crumbs %}
+    <a href="{{ path('app_course_win_module', {id: module.id}) }}">&larr; {{ module.titre }}</a>
+    <span class="cw-here">Lab</span>
+{% endblock %}
+
+{% block contenu %}
+    <h2>{{ lab.titre }}</h2>
+    <p class="cw-mut">{{ lab.type == 'docker' ? 'Lab Docker, lancé sur votre machine' : 'Lab simulé dans le jeu' }} · {{ m.duration(lab.dureeSecondes) }} · {{ lab.points }} pts</p>
+
+    {% if result %}
+        <p class="cw-flash {{ result.correct ? 'ok' : 'ko' }}" role="status">{{ result.message }}</p>
+    {% endif %}
+
+    {% if not available %}
+        <p class="cw-flash ko">Ce lab s’ouvre quand tous les défis du module sont réussis.</p>
+    {% elseif solved %}
+        <p class="cw-flash ok">Lab réussi ✓ Bravo, ce lab ne rapporte des points qu’une seule fois.</p>
+    {% elseif not session %}
+        <article class="cw-text">{{ lab.description|e|nl2br }}</article>
+        <p class="cw-mut">Le chronomètre démarre dès que vous lancez le lab et ne peut pas être arrêté. Si le temps est écoulé, vous pouvez recommencer.</p>
+        <form method="post" action="{{ path('app_course_win_lab_start', {id: lab.id}) }}">
+            {{ m.token() }}
+            <button class="cw-btn primary" type="submit">{{ expired ? 'Recommencer le lab' : 'Lancer le lab' }} ({{ m.duration(lab.dureeSecondes) }})</button>
+        </form>
+    {% else %}
+        <div class="cw-timer" data-controller="lab-timer"
+             data-lab-timer-remaining-value="{{ remaining }}"
+             data-lab-timer-total-value="{{ lab.dureeSecondes }}">
+            <span class="cw-timer-label" data-lab-timer-target="label" aria-live="off">--:--</span>
+            <span class="cw-track"><i data-lab-timer-target="bar"></i></span>
+        </div>
+
+        <div data-lab-timer-target="work">
+            <article class="cw-text">{{ lab.description|e|nl2br }}</article>
+
+            {% if lab.type == 'simulated' and scenario %}
+                <div class="cw-term" data-controller="lab-terminal"
+                     data-lab-terminal-scenario-value="{{ scenario|json_encode|e('html_attr') }}">
+                    <div class="cw-term-out" data-lab-terminal-target="output" role="log" aria-live="polite"></div>
+                    <label class="cw-term-line">
+                        <span data-lab-terminal-target="prompt"></span>
+                        <input data-lab-terminal-target="input" data-action="keydown->lab-terminal#keydown"
+                               type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Terminal du lab">
+                    </label>
+                </div>
+            {% elseif lab.type == 'docker' %}
+                <ol class="cw-text">
+                    <li>Installez Docker et Docker Compose sur votre machine.</li>
+                    {% if lab.fichierCompose %}
+                        <li><a class="cw-btn" href="{{ asset('labs/' ~ lab.fichierCompose) }}" target="_blank" rel="noopener" download>Télécharger le docker-compose.yml</a></li>
+                    {% endif %}
+                    <li>Lancez <code>docker compose up -d</code> dans le dossier du fichier, puis attaquez la cible comme indiqué dans l’énoncé.</li>
+                    <li>Arrêtez le lab avec <code>docker compose down</code> quand vous avez fini.</li>
+                </ol>
+            {% endif %}
+
+            <form method="post" action="{{ path('app_course_win_lab_flag', {id: lab.id}) }}" class="cw-inline">
+                {{ m.token() }}
+                <input class="cw-input" type="text" name="flag" maxlength="200" autocomplete="off" spellcheck="false" placeholder="CYBERDOJO{...}" aria-label="Flag du lab" required>
+                <button class="cw-btn primary" type="submit">Valider</button>
+            </form>
+        </div>
+    {% endif %}
+{% endblock %}

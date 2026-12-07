@@ -1,0 +1,13 @@
+{% macro state(state) %}
+    {% if state == 'resolu' %}<span class="cw-tag ok">Terminé</span>
+    {% elseif state == 'disponible' %}<span class="cw-tag go">En cours</span>
+    {% else %}<span class="cw-tag lock">Verrouillé</span>{% endif %}
+{% endmacro %}
+
+{% macro token() %}<input type="hidden" name="_token" value="{{ csrf_token('course_window') }}">{% endmacro %}
+
+{% macro bar(done, total) %}
+    <span class="cw-track" aria-hidden="true"><i style="width: {{ total > 0 ? (done / total * 100)|round : 0 }}%"></i></span>
+{% endmacro %}
+
+{% macro duration(seconds) %}{{ (seconds // 60) }} min{% endmacro %}

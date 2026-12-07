@@ -35,7 +35,7 @@ const INTERACTABLE_TITLES = {
   wardrobe: 'Vestiaire',
   info_board: "Tableau d'affichage",
 };
-const OBJECT_GLYPHS = { terminal: 'T', coffre: 'C', porte: 'P', serveur: 'S' };
+const OBJECT_GLYPHS = { terminal: 'T', coffre: 'C', porte: 'P', serveur: 'S', module: 'M', lab: 'L' };
 const STATE_STYLES = {
   verrouille: { fill: '#4b5563', stroke: '#9ca3af' },
   disponible: { fill: '#b45309', stroke: '#fbbf24' },

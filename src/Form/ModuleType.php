@@ -24,6 +24,11 @@ class ModuleType extends AbstractType
                 ],
             ])
             ->add('ordre')
+            ->add('slot', null, [
+                'label' => 'Emplacement dans la salle (optionnel)',
+                'required' => false,
+                'attr' => ['placeholder' => 'Ex: web-01 (identifiant d\'un slot de la carte)'],
+            ])
             ->add('fichierPdf', FileType::class, [
                 'label' => 'Fichier PDF (optionnel)',
                 'mapped' => false,

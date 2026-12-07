@@ -28,6 +28,16 @@
                 <textarea id="categoryDesc" name="description" class="form-input" placeholder="Courte description de la catégorie..."></textarea>
             </div>
 
+            <div class="form-group">
+                <label for="categorySalle" class="form-label">Salle du jeu (optionnel)</label>
+                <select id="categorySalle" name="salle" class="form-input">
+                    <option value="">— Aucune (visible seulement depuis le hall des cours) —</option>
+                    {% for room in rooms %}
+                        <option value="{{ room }}">{{ room }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('create_category') }}">
 
             <button type="submit" class="btn-cyber btn-cyber--full">Enregistrer la catégorie</button>

@@ -1,0 +1,47 @@
+{% extends app.request.isXmlHttpRequest ? 'course_window/_fragment.html.twig' : 'course_window/layout.html.twig' %}
+{% import 'course_window/_macros.html.twig' as m %}
+
+{% block crumbs %}
+    <a href="{{ path('app_course_win_module', {id: module.id}) }}">&larr; {{ module.titre }}</a>
+    <span class="cw-here">Défi</span>
+{% endblock %}
+
+{% block contenu %}
+    <h2>{{ challenge.titre }}</h2>
+    <p class="cw-mut">{{ challenge.difficulte }} · {{ challenge.points }} pts</p>
+
+    {% if not available %}
+        <p class="cw-flash ko">Ce défi est verrouillé : terminez d’abord le module{% if challenge.prerequis %} et le défi « {{ challenge.prerequis.titre }} »{% endif %}.</p>
+    {% else %}
+        <article class="cw-text">{{ challenge.enonce|e|nl2br }}</article>
+
+        {% if challenge.fichierJoint and (challenge.fichierJoint starts with '/' or challenge.fichierJoint starts with 'https://' or challenge.fichierJoint starts with 'http://') %}
+            <p><a class="cw-btn" href="{{ challenge.fichierJoint }}" target="_blank" rel="noopener" download>Télécharger le fichier joint</a></p>
+        {% endif %}
+
+        {% if hint %}<p class="cw-hint"><b>Indice :</b> {{ hint }}</p>{% endif %}
+
+        {% if result %}
+            <p class="cw-flash {{ result.correct is same as(false) ? 'ko' : 'ok' }}" role="status">{{ result.message }}</p>
+        {% endif %}
+
+        {% if solved %}
+            <p class="cw-flash ok">Défi déjà réussi ✓</p>
+        {% else %}
+            <div class="cw-row">
+                <form method="post" action="{{ path('app_course_win_challenge', {id: challenge.id}) }}" class="cw-inline">
+                    {{ m.token() }}
+                    <input class="cw-input" type="text" name="flag" maxlength="200" autocomplete="off" spellcheck="false" placeholder="CYBERDOJO{...}" aria-label="Flag" required autofocus>
+                    <button class="cw-btn primary" type="submit">Valider</button>
+                </form>
+                {% if challenge.indice and not hint %}
+                    <form method="post" action="{{ path('app_course_win_challenge', {id: challenge.id}) }}" class="cw-inline">
+                        {{ m.token() }}
+                        <input type="hidden" name="action" value="indice">
+                        <button class="cw-btn" type="submit">Indice (-{{ challenge.coutIndice }} pts)</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endif %}
+    {% endif %}
+{% endblock %}

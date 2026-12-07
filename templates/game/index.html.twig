@@ -5,6 +5,7 @@
 {% block stylesheets %}
     {{ parent() }}
     <link rel="stylesheet" href="{{ asset('styles/ctf-window.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/course-window.css') }}">
 {% endblock %}
 
 {% block body %}
@@ -40,6 +41,13 @@
              data-game-terminal-value="{{ asset('game/ui/terminal-frame.jpg') }}"
              data-game-ctf-value="{{ asset('game/ui/ctf-frame.jpg') }}"
              data-game-ctf-arena-value="{{ asset('game/ui/ctf-arena-frame.jpg') }}"
+             data-game-course-art-value="{{ {
+                 'courses_lobby': asset('game/ui/course-courses-frame.jpg'),
+                 'course_web': asset('game/ui/course-web-frame.jpg'),
+                 'course_crypto': asset('game/ui/course-crypto-frame.jpg'),
+                 'course_osint': asset('game/ui/course-osint-frame.jpg'),
+                 'course_reseaux': asset('game/ui/course-reseaux-frame.jpg'),
+             }|json_encode|e('html_attr') }}"
              data-game-user-value="{{ app.user ? app.user.userIdentifier : '' }}"
              data-game-roles-value="{{ app.user ? app.user.roles|json_encode|e('html_attr') : '[]' }}"
              data-game-editor-value="{{ path('app_game_editor') }}"

@@ -1,0 +1,22 @@
+{# Même écran ouvert directement dans le navigateur (utile pour déboguer, hors jeu). #}
+{% extends 'base.html.twig' %}
+
+{% block title %}Cours – CyberDojo{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('styles/course-window.css') }}">
+{% endblock %}
+
+{% block body %}
+    <div class="course-win course-win-page">
+        {% block screen %}
+            <div class="cw">
+                <nav class="cw-top" aria-label="Navigation des cours">
+                    {% block crumbs %}{% endblock %}
+                </nav>
+                <div class="cw-main"><div class="cw-pane">{% block contenu %}{% endblock %}</div></div>
+            </div>
+        {% endblock %}
+    </div>
+{% endblock %}

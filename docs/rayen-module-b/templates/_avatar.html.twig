@@ -1,0 +1,7 @@
+<span class="cd-avatar" style="--avatar: {{ color|default('#00E5FF') }}" aria-hidden="true">
+    {% if user.avatar %}
+        <img src="{{ asset(user.avatar) }}" alt="">
+    {% else %}
+        {{ user.pseudo|slice(0, 1)|upper }}
+    {% endif %}
+</span>

@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+{% form_theme form 'form/cyber_theme.html.twig' %}
+
+{% block title %}{{ title }} — Admin CyberDojo{% endblock %}
+
+{% block body %}
+{% include 'admin/_nav.html.twig' %}
+
+<section class="cd-hero">
+    <div>
+        <h1>{{ title }}</h1>
+    </div>
+    <a class="cd-btn cd-btn-ghost" href="{{ path('admin_badge_index') }}">Retour</a>
+</section>
+
+<div class="cd-card" style="max-width: 640px;">
+    {{ form_start(form) }}
+        {{ form_row(form.nom) }}
+        {{ form_row(form.description) }}
+        {{ form_row(form.conditionType) }}
+        {{ form_row(form.seuilPoints) }}
+        {{ form_row(form.imageFile) }}
+        {% if badge.image %}
+            <div style="margin-bottom: 1rem;">
+                <img src="{{ asset(badge.image) }}" alt="{{ badge.nom }}" style="max-height: 72px; border-radius: 8px; border: 1px solid var(--border);">
+            </div>
+        {% endif %}
+        <button class="cd-btn cd-btn-primary" type="submit">Enregistrer</button>
+    {{ form_end(form) }}
+</div>
+{% endblock %}

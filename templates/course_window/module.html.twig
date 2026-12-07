@@ -1,0 +1,73 @@
+{% extends app.request.isXmlHttpRequest ? 'course_window/_fragment.html.twig' : 'course_window/layout.html.twig' %}
+{% import 'course_window/_macros.html.twig' as m %}
+
+{% block crumbs %}
+    {% if course %}<a href="{{ path('app_course_win_course', {id: course.id}) }}">&larr; {{ course.titre }}</a>{% endif %}
+    <span class="cw-here">{{ module.titre }}</span>
+{% endblock %}
+
+{% block contenu %}
+    <h2>{{ module.titre }} {{ m.state(status.state) }}</h2>
+
+    {% if notice %}<p class="cw-flash {{ failed ? 'ko' : 'ok' }}" role="status">{{ notice }}</p>{% endif %}
+    {% if failed %}<p class="cw-flash ko" role="status">Terminez d’abord le module précédent.</p>{% endif %}
+
+    <ol class="cw-steps" aria-label="Étapes du module">
+        <li class="{{ status.completed ? 'is-done' : 'is-now' }}">1 · Lire le module</li>
+        <li class="{{ status.completed ? (status.challengesSolved == status.challengesTotal ? 'is-done' : 'is-now') : '' }}">2 · Défis ({{ status.challengesSolved }}/{{ status.challengesTotal }})</li>
+        <li class="{{ status.labsTotal > 0 and status.labsSolved == status.labsTotal ? 'is-done' : (status.completed and status.challengesSolved == status.challengesTotal ? 'is-now' : '') }}">3 · Labs ({{ status.labsSolved }}/{{ status.labsTotal }})</li>
+    </ol>
+
+    {% if status.state == 'verrouille' %}
+        <p class="cw-mut">Ce module s’ouvre quand le module précédent est terminé.</p>
+    {% else %}
+        <article class="cw-text">{{ (module.contenu ?? 'Pas encore de contenu pour ce module.')|e|nl2br }}</article>
+
+        {% if module.fichierPdf %}
+            <p><a class="cw-btn" href="{{ asset('uploads/modules/' ~ module.fichierPdf) }}" target="_blank" rel="noopener">Ouvrir le PDF du cours ↗</a></p>
+        {% endif %}
+
+        {% if not status.completed %}
+            <form method="post" action="{{ path('app_course_win_module_done', {id: module.id}) }}">
+                {{ m.token() }}
+                <button class="cw-btn primary" type="submit">J’ai terminé ce module → ouvrir les défis</button>
+            </form>
+        {% else %}
+            <h3>Défis</h3>
+            <ul class="cw-list">
+                {% for row in challenges %}
+                    <li>
+                        <a class="cw-card" href="{{ path('app_course_win_challenge', {id: row.challenge.id}) }}">
+                            <b>{{ row.challenge.titre }}</b>
+                            <span class="cw-mut">{{ row.challenge.difficulte }} · {{ row.challenge.points }} pts</span>
+                            {{ row.solved ? '<span class="cw-tag ok">Réussi</span>'|raw : '<span class="cw-tag go">À faire</span>'|raw }}
+                        </a>
+                    </li>
+                {% else %}
+                    <li class="cw-mut">Aucun défi pour ce module.</li>
+                {% endfor %}
+            </ul>
+
+            {% if labs %}
+                <h3>Labs chronométrés</h3>
+                <ul class="cw-list">
+                    {% for row in labs %}
+                        <li>
+                            {% if row.available %}
+                                <a class="cw-card" href="{{ path('app_course_win_lab', {id: row.lab.id}) }}">
+                            {% else %}
+                                <span class="cw-card is-locked">
+                            {% endif %}
+                                <b>{{ row.lab.titre }}</b>
+                                <span class="cw-mut">{{ row.lab.type == 'docker' ? 'Docker (sur votre machine)' : 'Simulé dans le jeu' }} · {{ m.duration(row.lab.dureeSecondes) }} · {{ row.lab.points }} pts</span>
+                                {% if row.solved %}<span class="cw-tag ok">Réussi</span>
+                                {% elseif row.available %}<span class="cw-tag go">Disponible</span>
+                                {% else %}<span class="cw-tag lock">Réussissez tous les défis</span>{% endif %}
+                            {% if row.available %}</a>{% else %}</span>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        {% endif %}
+    {% endif %}
+{% endblock %}

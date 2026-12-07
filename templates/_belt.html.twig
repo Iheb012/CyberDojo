@@ -1,0 +1,13 @@
+<div class="cd-belt">
+    <div class="cd-belt-head">
+        <span class="cd-belt-name"><i style="background: {{ belt.color }}"></i> Ceinture {{ belt.name }}</span>
+        {% if belt.nextName %}
+            <span>{{ belt.remaining }} pts avant {{ belt.nextName }}</span>
+        {% else %}
+            <span>Palier maximal</span>
+        {% endif %}
+    </div>
+    <div class="cd-meter" role="progressbar" aria-valuenow="{{ belt.progress }}" aria-valuemin="0" aria-valuemax="100">
+        <span style="width: {{ belt.progress }}%; background: {{ belt.color }}"></span>
+    </div>
+</div>

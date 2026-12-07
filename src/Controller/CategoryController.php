@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Category;
 use App\Repository\CategoryRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,8 +31,14 @@ final class CategoryController extends AbstractController
 
     #[Route('/admin/categories/new', name: 'app_admin_category_new', methods: ['GET', 'POST'])]
     #[IsGranted('ROLE_ADMIN')]
-    public function new(Request $request, EntityManagerInterface $entityManager): Response
-    {
+    public function new(
+        Request $request,
+        EntityManagerInterface $entityManager,
+        #[Autowire('%game.maps%')] array $gameMaps,
+    ): Response {
+        // Only course rooms can show courses.
+        $rooms = array_values(array_filter($gameMaps, static fn (string $id): bool => str_starts_with($id, 'course_')));
+
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('create_category', (string) $request->request->get('_csrf_token'))) {
                 throw $this->createAccessDeniedException('Jeton CSRF invalide.');
@@ -39,6 +46,7 @@ final class CategoryController extends AbstractController
 
             $name = trim((string) $request->request->get('name'));
             $description = trim((string) $request->request->get('description'));
+            $salle = (string) $request->request->get('salle', '');
 
             if ($name === '') {
                 $this->addFlash('error', 'Le nom de la catégorie est obligatoire.');
@@ -46,6 +54,7 @@ final class CategoryController extends AbstractController
                 $category = new Category();
                 $category->setName($name);
                 $category->setDescription($description !== '' ? $description : null);
+                $category->setSalle(in_array($salle, $rooms, true) ? $salle : null);
 
                 $entityManager->persist($category);
                 $entityManager->flush();
@@ -56,6 +65,6 @@ final class CategoryController extends AbstractController
             }
         }
 
-        return $this->render('category/new.html.twig');
+        return $this->render('category/new.html.twig', ['rooms' => $rooms]);
     }
 }

@@ -6,6 +6,7 @@ import { loadCharacter } from '../game/character.js';
 import { MapEditor } from '../game/map-editor.js';
 import { GameTerminal } from '../game/terminal.js';
 import { CtfWindow } from '../game/ctf-window.js';
+import { CourseWindow } from '../game/course-window.js';
 
 const DIRECTIONS = {
   ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
@@ -49,7 +50,7 @@ const MUSIC_VOLUME = 0.2;
 
 // Loading screen (animated shuriken). It stays up at least this long, so a fast
 // room change does not just flash it. Set to 0 to show it only while really loading.
-const LOADER_MIN_MS = 900;
+const LOADER_MIN_MS = 450;
 // Resolution of the skin previews (CSS scales them, pixelated).
 const SKIN_PREVIEW = 128;
 // Shop window (the artwork is in English): change the wording here.
@@ -92,6 +93,25 @@ function ctfPageFor(mapId, id) {
   return match ? { url: `/ctf/poste/${match[1]}`, kind: 'arena', title: '' } : null;
 }
 
+/**
+ * Course rooms and the course lobby. A module drawn at a slot opens its page; the teacher desk opens the
+ * courses of the room; in the lobby the reception / catalogue show every course and the board shows progress.
+ */
+function coursePageFor(mapId, target) {
+  if (target.kind === 'slot' && target.object?.kind === 'module') {
+    return { url: `/jeu/cours/m/${target.object.id}` };
+  }
+  if (target.kind !== 'interactable') return null;
+  const id = target.data?.id;
+  if (mapId === 'courses_lobby') {
+    if (id === 'reception' || id === 'catalogue') return { url: '/jeu/cours/salle/all' };
+    if (id === 'progress') return { url: '/jeu/cours/progres' };
+    return null;
+  }
+  if (id === 'teacher-desk' && /^course_/.test(mapId ?? '')) return { url: `/jeu/cours/salle/${mapId}` };
+  return null;
+}
+
 export default class extends Controller {
   static targets = ['canvas', 'title', 'hint', 'stage', 'progress', 'progressBar', 'loader', 'musicButton'];
   static values = {
@@ -108,6 +128,7 @@ export default class extends Controller {
     terminal: String,
     ctf: String,
     ctfArena: String,
+    courseArt: Object,
     user: String,
     roles: Array,
     sprites: Object,
@@ -146,15 +167,22 @@ export default class extends Controller {
 
     this.setProgress(0.05);
     try {
-      await this.loadProfile();
+      // Independent requests start together (the dev server answers them one by one, so every
+      // step run in sequence used to add up). The first map JSON is only fetched to warm its cache.
+      const [, sprites] = await Promise.all([
+        this.loadProfile(),
+        this.loadNpcSprites(),
+        this.mapsValue[this.startValue] ? fetchMap(this.mapsValue[this.startValue]).catch(() => null) : null,
+      ]);
+      this.sprites = sprites;
       if (this.characterValue) {
+        // Needs the profile: the equipped skin is stored on the server.
         this.character = await loadCharacter(
           this.characterValue,
           this.selectedSkin ?? this.characterVariantValue ?? null,
         );
         await this.character.load();
       }
-      this.sprites = await this.loadNpcSprites();
       await this.loadMap(this.startValue);
     } catch (error) {
       console.error(error);
@@ -379,12 +407,14 @@ export default class extends Controller {
     this.loading = true;
     this.setProgress(0.15);
     try {
-      const map = await fetchMap(this.mapsValue[id]);
+      // The map JSON (cached) and the objects are independent: ask for both at once.
+      // Objects are NOT cached: their state changes as the player progresses.
+      const [map, result] = await Promise.all([
+        fetchMap(this.mapsValue[id]),
+        this.api(`/labs/${encodeURIComponent(id)}/objets`),
+      ]);
       this.map = map;
       this.setRoomMusic(id);
-
-      // Objects are NOT cached: their state changes as the player progresses.
-      const result = await this.api(`/labs/${encodeURIComponent(id)}/objets`);
       this.objects = result.ok ? result.data.objets : [];
       this.setProgress(0.5);
 
@@ -521,6 +551,12 @@ export default class extends Controller {
     if (target.kind === 'slot') {
       const object = target.object;
       if (!object) return;
+      // A module opens the course window even when locked: the page itself explains what to finish first.
+      const coursePage = coursePageFor(this.map?.id, target);
+      if (coursePage) {
+        this.openCourse(coursePage);
+        return;
+      }
       if (object.etat === 'verrouille') {
         this.setHint(TEXT.locked);
         return;
@@ -546,6 +582,11 @@ export default class extends Controller {
     const ctfPage = target.kind === 'interactable' ? ctfPageFor(this.map?.id, target.data?.id) : null;
     if (ctfPage) {
       this.openCtf(ctfPage);
+      return;
+    }
+    const coursePage = coursePageFor(this.map?.id, target);
+    if (coursePage) {
+      this.openCourse(coursePage);
       return;
     }
     this.engine.setMessage?.(target.title ?? '');
@@ -906,6 +947,25 @@ export default class extends Controller {
     });
     this.overlay = win.element;
     this.overlayCleanup = () => win.destroy();
+    this.element.appendChild(this.overlay);
+    win.open(page.url);
+  }
+
+  // --- course rooms: course window built into the game ---
+
+  openCourse(page) {
+    if (this.overlay || this.opening) return;
+    this.input.clear();
+    const win = new CourseWindow({
+      art: this.courseArtValue?.[this.map?.id] ?? '',
+      close: () => this.closeOverlay(),
+    });
+    this.overlay = win.element;
+    // Modules and challenges may have changed while the window was open: redraw the room's objects.
+    this.overlayCleanup = () => {
+      win.destroy();
+      this.refreshObjects().catch((error) => console.error(error));
+    };
     this.element.appendChild(this.overlay);
     win.open(page.url);
   }

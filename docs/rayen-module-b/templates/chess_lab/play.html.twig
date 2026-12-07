@@ -1,0 +1,97 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ challenge.titre }} — CyberDojo{% endblock %}
+
+{% block body %}
+<div style="margin-bottom: 1rem;">
+    <a class="cd-btn cd-btn-ghost cd-btn-sm" href="{{ path('app_challenge_show', {slug: challenge.slug}) }}">← Retour à la fiche du challenge</a>
+</div>
+
+<section class="cd-hero">
+    <div>
+        <div class="cd-badges-row" style="margin-bottom: 0.6rem;">
+            <span class="cd-tag">{{ challenge.categorie }}</span>
+            <span class="cd-tag cd-tag-{{ challenge.difficulte.value }}">{{ challenge.difficulte.label }}</span>
+            <span class="cd-tag cd-tag-cyan">{{ awardedPoints }} pts</span>
+            {% if solved %}
+                <span class="cd-tag cd-tag-facile">Résolu</span>
+            {% endif %}
+        </div>
+        <h1>{{ challenge.titre }}</h1>
+        <p class="cd-subtitle">Affronte l'IA aux échecs avec les Blancs. Outil recommandé : Burp Suite Community Edition.</p>
+    </div>
+</section>
+
+<div class="row g-4"
+     data-controller="chess-lab"
+     data-chess-lab-start-url-value="{{ path('app_chess_start') }}"
+     data-chess-lab-move-url-value="{{ path('app_chess_move') }}"
+     data-chess-lab-finish-url-value="{{ path('app_chess_finish') }}"
+     data-chess-lab-csrf-token-value="{{ csrf_token('chess-lab') }}">
+
+    <div class="col-lg-7">
+        <div class="cd-card">
+            <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:1rem;">
+                <div>
+                    <span class="cd-mono" style="color: var(--cyan); font-weight:600;" data-chess-lab-target="gameId">#—</span>
+                    <span class="cd-tag" style="margin-left:0.5rem;" data-chess-lab-target="engineBadge">Moteur : Grand Maître IA</span>
+                </div>
+                <div style="display:flex; gap:0.5rem;">
+                    <button class="cd-btn cd-btn-ghost cd-btn-sm" type="button" data-chess-lab-target="newGameBtn" data-action="click->chess-lab#startNewGame">Nouvelle partie</button>
+                    <button class="cd-btn cd-btn-danger cd-btn-sm" type="button" data-chess-lab-target="resignBtn" data-action="click->chess-lab#resignGame">Abandonner</button>
+                </div>
+            </div>
+
+            <div class="cd-chess-status" data-chess-lab-target="status">Chargement de l'échiquier...</div>
+
+            <div class="cd-chess-board-wrap">
+                <div class="cd-chess-board" data-chess-lab-target="board" role="grid" aria-label="Échiquier interactif"></div>
+
+                <div class="cd-chess-promo" data-chess-lab-target="promoModal" hidden>
+                    <div class="cd-card" style="max-width: 300px; text-align:center;">
+                        <h3 style="margin-top:0;">Promotion du pion</h3>
+                        <div style="display:flex; justify-content:center; gap:0.5rem; margin-bottom:0.75rem;">
+                            <button type="button" class="cd-btn cd-btn-ghost" data-promo="q" data-action="click->chess-lab#choosePromotion">♕ Dame</button>
+                            <button type="button" class="cd-btn cd-btn-ghost" data-promo="r" data-action="click->chess-lab#choosePromotion">♖ Tour</button>
+                            <button type="button" class="cd-btn cd-btn-ghost" data-promo="b" data-action="click->chess-lab#choosePromotion">♗ Fou</button>
+                            <button type="button" class="cd-btn cd-btn-ghost" data-promo="n" data-action="click->chess-lab#choosePromotion">♘ Cavalier</button>
+                        </div>
+                        <button type="button" class="cd-btn cd-btn-sm cd-btn-danger" data-action="click->chess-lab#cancelPromotion">Annuler</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="cd-chess-result" data-chess-lab-target="resultBox" hidden>
+                <div class="cd-chess-result-title" data-chess-lab-target="resultTitle"></div>
+                <p class="cd-subtitle" data-chess-lab-target="resultMessage" style="margin: 0.35rem 0 0.75rem;"></p>
+                <div class="cd-chess-flag-row" data-chess-lab-target="flagRow" hidden>
+                    <code class="cd-mono cd-chess-flag" data-chess-lab-target="flagValue"></code>
+                    <button type="button" class="cd-btn cd-btn-primary cd-btn-sm" data-chess-lab-target="copyBtn" data-action="click->chess-lab#copyFlag">Copier le flag</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="cd-card" style="margin-bottom: 1.25rem;">
+            <h2 style="margin-top:0; font-size:1.1rem;">Briefing du laboratoire</h2>
+            <p class="cd-subtitle" style="margin-bottom:0.75rem;">
+                Tu joues les <strong>Blancs</strong> face à une IA de niveau Grand Maître. Lorsque la partie se termine (échec et mat ou abandon), le navigateur envoie le résultat au serveur.
+            </p>
+            <p class="cd-subtitle" style="margin-bottom:0;">
+                <em>Indice initial : « Est-ce vraiment le robot qui décide si tu as gagné ou perdu ? »</em>
+            </p>
+            {% if hintUnlocked and hint %}
+                <div class="cd-flash cd-flash-success" style="margin-top:1rem; margin-bottom:0; white-space:pre-wrap;">{{ hint }}</div>
+            {% endif %}
+        </div>
+
+        <div class="cd-card">
+            <h2 style="margin-top:0; font-size:1.05rem;">Historique des coups</h2>
+            <ol class="cd-chess-history" data-chess-lab-target="history">
+                <li class="cd-subtitle">Aucun coup joué pour le moment.</li>
+            </ol>
+        </div>
+    </div>
+</div>
+{% endblock %}

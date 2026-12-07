@@ -57,9 +57,17 @@ class Module
     #[ORM\OneToMany(targetEntity: Challenge::class, mappedBy: 'module', orphanRemoval: true)]
     private Collection $challenges;
 
+    /**
+     * @var Collection<int, Lab>
+     */
+    #[ORM\OneToMany(targetEntity: Lab::class, mappedBy: 'module', orphanRemoval: true)]
+    #[ORM\OrderBy(['ordre' => 'ASC', 'id' => 'ASC'])]
+    private Collection $labs;
+
     public function __construct()
     {
         $this->challenges = new ArrayCollection();
+        $this->labs = new ArrayCollection();
     }
 
     public function getId(): ?int { return $this->id; }
@@ -95,4 +103,9 @@ class Module
      * @return Collection<int, Challenge>
      */
     public function getChallenges(): Collection { return $this->challenges; }
+
+    /**
+     * @return Collection<int, Lab>
+     */
+    public function getLabs(): Collection { return $this->labs; }
 }

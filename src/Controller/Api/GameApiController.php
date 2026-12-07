@@ -3,8 +3,11 @@
 namespace App\Controller\Api;
 
 use App\Entity\Challenge;
+use App\Entity\Module;
 use App\Entity\User;
 use App\Repository\ChallengeRepository;
+use App\Repository\ModuleRepository;
+use App\Service\CourseProgressService;
 use App\Service\FlagChecker;
 use App\Service\ProgressService;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -24,6 +27,9 @@ final class GameApiController extends AbstractController
         private readonly ChallengeRepository $challenges,
         private readonly FlagChecker $flagChecker,
         private readonly ?ProgressService $progress = null,
+        // Course rooms: modules are drawn at their slot. Optional like $progress.
+        private readonly ?ModuleRepository $modules = null,
+        private readonly ?CourseProgressService $courses = null,
     ) {
     }
 
@@ -33,23 +39,57 @@ final class GameApiController extends AbstractController
         $items = $this->challenges->findBy(['salle' => $carte, 'actif' => true]);
         $solved = $this->solvedIds();
 
+        $objets = array_map(fn (Challenge $c) => [
+            'id' => $c->getId(),
+            'kind' => 'challenge',
+            'titre' => $c->getTitre(),
+            'typeObjet' => $c->getTypeObjet(),
+            // Rooms place objects at the slot rectangle; posX/posY are kept
+            // nullable in the payload for older clients.
+            'slot' => $c->getSlot(),
+            'posX' => $c->getPosX(),
+            'posY' => $c->getPosY(),
+            'etat' => $this->state($c, $solved),
+            'difficulte' => $c->getDifficulte(),
+            'points' => $c->getPoints(),
+        ], $items);
+
         return $this->json([
             'carte' => $carte,
             'mode' => 'libre',
-            'objets' => array_map(fn (Challenge $c) => [
-                'id' => $c->getId(),
-                'titre' => $c->getTitre(),
-                'typeObjet' => $c->getTypeObjet(),
-                // Rooms place objects at the slot rectangle; posX/posY are kept
-                // nullable in the payload for older clients.
-                'slot' => $c->getSlot(),
-                'posX' => $c->getPosX(),
-                'posY' => $c->getPosY(),
-                'etat' => $this->state($c, $solved),
-                'difficulte' => $c->getDifficulte(),
-                'points' => $c->getPoints(),
-            ], $items),
+            'objets' => [...$objets, ...$this->moduleObjects($carte)],
         ]);
+    }
+
+    /**
+     * Course rooms: each module that has a slot is drawn there and opens the
+     * course window. Its state follows the course flow (CourseProgressService).
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function moduleObjects(string $carte): array
+    {
+        $user = $this->player();
+        if (null === $this->modules || null === $this->courses || null === $user) {
+            return [];
+        }
+
+        $completed = $this->courses->completedModuleIds($user);
+        $solvedChallenges = $this->progress?->solvedIds($user) ?? [];
+        $solvedLabs = $this->courses->solvedLabIds($user);
+
+        return array_map(fn (Module $m) => [
+            'id' => $m->getId(),
+            'kind' => 'module',
+            'titre' => $m->getTitre(),
+            'typeObjet' => 'module',
+            'slot' => $m->getSlot(),
+            'posX' => null,
+            'posY' => null,
+            'etat' => $this->courses->moduleStatus($user, $m, $completed, $solvedChallenges, $solvedLabs)['state'],
+            'difficulte' => null,
+            'points' => null,
+        ], $this->modules->findForRoom($carte));
     }
 
     #[Route('/challenges/{id<\d+>}', name: 'api_jeu_challenge', methods: ['GET'])]
@@ -174,12 +214,23 @@ final class GameApiController extends AbstractController
         return $this->isLocked($challenge, $solved) ? 'verrouille' : 'disponible';
     }
 
-    /** A challenge with a prerequisite stays locked until the player solved that one. */
+    /**
+     * A challenge with a prerequisite stays locked until the player solved that one.
+     * A challenge attached to a course module also needs that module to be done.
+     */
     private function isLocked(Challenge $challenge, array $solved): bool
     {
         $prerequis = $challenge->getPrerequis();
+        if ($prerequis !== null && !isset($solved[$prerequis->getId()])) {
+            return true;
+        }
 
-        return $prerequis !== null && !isset($solved[$prerequis->getId()]);
+        $user = $this->player();
+        if ($user !== null && $this->courses !== null && !$this->courses->isChallengeAvailable($user, $challenge)) {
+            return true;
+        }
+
+        return false;
     }
 
     /** Returns the challenge, or the error response to send (404 unknown, 403 locked). */
