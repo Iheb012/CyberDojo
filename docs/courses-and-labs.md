@@ -34,7 +34,12 @@ adjust `.game-course-screen`, `.game-course-close`, `.game-course-exit` if the a
 2. Course in that category, then **modules** (field *Emplacement* = the slot id of the room map, e.g. `web-03`; leave empty
    to hide the module from the room but keep it in the catalogue).
 3. Challenges: attach them to a **module** (field `module`). Do not set `salle`/`slot` on them: a slot belongs to the module.
-4. Labs: for now created from fixtures or SQL (no admin form yet, see *Next steps*).
+4. Labs: on the module page (admin) use **+ Ajouter un lab**; `/admin/labs` lists, edits and deletes them. The form checks the
+   scenario JSON (structure, regexes, presence of `{{FLAG}}`) and the docker-compose path (`folder/file.yml` under `public/labs/`).
+
+In a room the object of a module follows the player: **M** while the module is to be read, **T** when its challenges are
+open (title ends with « · défis »), **L** when its lab is open (« · lab »), green once everything is done
+(`CourseProgressService::phase`).
 
 Room slots: `assets/game/maps/course_*.json` (`web-01..09`, `crypto-01..08`, `osint-01..05`, `reseaux-01..04`).
 
@@ -86,7 +91,5 @@ Then in the game: `courses_lobby` → catalogue; `course_web` → module at `web
 
 ## Next steps (not done)
 
-* Admin form for labs (create/edit scenario, duration, points).
 * Server-side shell for labs if cheating becomes a concern.
 * Port Rayen's Module B features (see `docs/rayen-module-b/README.md`).
-* Show a "L" lab object in the room once labs are unlocked (the glyph exists in `engine-v2.js`).

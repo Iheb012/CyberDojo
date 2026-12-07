@@ -167,6 +167,30 @@ final class CourseProgressService
     }
 
     /**
+     * Where the player is in a module: "verrouille", "lire", "defis", "lab" or "fini".
+     * Used to change the object drawn in the course room (M -> T -> L).
+     *
+     * @param array{state: string, completed: bool, challengesTotal: int, challengesSolved: int, labsTotal: int, labsSolved: int} $status
+     */
+    public static function phase(array $status): string
+    {
+        if (self::LOCKED === $status['state']) {
+            return 'verrouille';
+        }
+        if (!$status['completed']) {
+            return 'lire';
+        }
+        if ($status['challengesSolved'] < $status['challengesTotal']) {
+            return 'defis';
+        }
+        if ($status['labsSolved'] < $status['labsTotal']) {
+            return 'lab';
+        }
+
+        return 'fini';
+    }
+
+    /**
      * @return array{state: string, completed: bool, challengesTotal: int, challengesSolved: int, labsTotal: int, labsSolved: int}
      */
     public function moduleStatus(User $user, Module $module, array $completed, array $solvedChallenges, array $solvedLabs): array

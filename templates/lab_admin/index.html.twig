@@ -1,0 +1,42 @@
+{% extends 'terminal_base.html.twig' %}
+
+{% block title %}Labs — administration{% endblock %}
+
+{% block terminal_content %}
+    <a href="{{ path('app_courses') }}" class="back-link">← Retour aux catégories</a>
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Labs chronométrés</h1>
+            <p class="page-subtitle">Un lab s'ajoute depuis la page d'un module (bouton « Ajouter un lab »).</p>
+        </div>
+    </div>
+
+    {% for message in app.flashes('success') %}
+        <div class="flash-cyber">{{ message }}</div>
+    {% endfor %}
+
+    <div class="cyber-card">
+        {% for lab in labs %}
+            <div style="display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px dashed var(--neon-border-subtle);">
+                <div>
+                    <strong>{{ lab.titre }}</strong>
+                    <span class="cyber-badge">{{ lab.type == 'docker' ? 'Docker' : 'Simulé' }}</span>
+                    {% if not lab.actif %}<span class="cyber-badge">Inactif</span>{% endif %}
+                    <div class="cyber-card-desc">
+                        {{ lab.module.course.titre ?? '—' }} › {{ lab.module.titre }} · {{ lab.dureeSecondes // 60 }} min · {{ lab.points }} pts
+                    </div>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <a href="{{ path('app_admin_lab_edit', {id: lab.id}) }}" class="btn-cyber-outline">✎ Modifier</a>
+                    <form method="post" action="{{ path('app_admin_lab_delete', {id: lab.id}) }}" onsubmit="return confirm('Supprimer ce lab et ses tentatives ?');">
+                        <input type="hidden" name="_token" value="{{ csrf_token('delete_lab_' ~ lab.id) }}">
+                        <button type="submit" class="btn-cyber-outline">🗑 Supprimer</button>
+                    </form>
+                </div>
+            </div>
+        {% else %}
+            <p class="cyber-card-desc">Aucun lab pour le moment.</p>
+        {% endfor %}
+    </div>
+{% endblock %}
