@@ -1010,7 +1010,8 @@ export default class extends Controller {
       },
       fetchObjects: async (id) => {
         const result = await this.api(`/labs/${encodeURIComponent(id)}/objets`);
-        return result.ok ? result.data.objets : null;
+        // The terminal only knows challenges: a module id would be looked up as a challenge id.
+        return result.ok ? result.data.objets.filter((object) => object.kind !== 'module') : null;
       },
       fetchChallenge: async (id) => {
         const result = await this.api(`/challenges/${encodeURIComponent(id)}`);

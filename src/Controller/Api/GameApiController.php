@@ -78,18 +78,33 @@ final class GameApiController extends AbstractController
         $solvedChallenges = $this->progress?->solvedIds($user) ?? [];
         $solvedLabs = $this->courses->solvedLabIds($user);
 
-        return array_map(fn (Module $m) => [
-            'id' => $m->getId(),
-            'kind' => 'module',
-            'titre' => $m->getTitre(),
-            'typeObjet' => 'module',
-            'slot' => $m->getSlot(),
-            'posX' => null,
-            'posY' => null,
-            'etat' => $this->courses->moduleStatus($user, $m, $completed, $solvedChallenges, $solvedLabs)['state'],
-            'difficulte' => null,
-            'points' => null,
-        ], $this->modules->findForRoom($carte));
+        return array_map(function (Module $m) use ($user, $completed, $solvedChallenges, $solvedLabs): array {
+            $status = $this->courses->moduleStatus($user, $m, $completed, $solvedChallenges, $solvedLabs);
+            $phase = CourseProgressService::phase($status);
+
+            return [
+                'id' => $m->getId(),
+                'kind' => 'module',
+                // The room shows where the player is: M (read) -> T (challenges open) -> L (lab open).
+                'titre' => match ($phase) {
+                    'defis' => $m->getTitre().' · défis',
+                    'lab' => $m->getTitre().' · lab',
+                    default => $m->getTitre(),
+                },
+                'typeObjet' => match ($phase) {
+                    'defis' => 'terminal',
+                    'lab' => 'lab',
+                    default => 'module',
+                },
+                'slot' => $m->getSlot(),
+                'posX' => null,
+                'posY' => null,
+                'etat' => $status['state'],
+                'phase' => $phase,
+                'difficulte' => null,
+                'points' => null,
+            ];
+        }, $this->modules->findForRoom($carte));
     }
 
     #[Route('/challenges/{id<\d+>}', name: 'api_jeu_challenge', methods: ['GET'])]

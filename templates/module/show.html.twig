@@ -18,6 +18,12 @@
                     <a href="{{ path('app_admin_module_edit', {'id': module.id}) }}" class="btn-cyber-outline">
                         ✎ Modifier le module
                     </a>
+                    <a href="{{ path('app_admin_lab_new', {'id': module.id}) }}" class="btn-cyber-outline">
+                        + Ajouter un lab
+                    </a>
+                    <a href="{{ path('app_admin_lab_index') }}" class="btn-cyber-outline">
+                        Labs ({{ module.labs|length }})
+                    </a>
                 {% endif %}
 
                 {% if app.user and not is_granted('ROLE_ADMIN') %}
