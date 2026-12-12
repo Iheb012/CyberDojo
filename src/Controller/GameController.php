@@ -12,7 +12,32 @@ final class GameController extends AbstractController
     public function index(): Response
     {
         // TODO: restrict to ROLE_USER once login exists (#[IsGranted('ROLE_USER')])
-        return $this->render('game/index.html.twig');
+        return $this->render('game/index.html.twig', [
+            'game_asset_version' => $this->gameAssetVersion(),
+        ]);
+    }
+
+    /**
+     * Version stamp for the hand-painted art served from public/game/.
+     *
+     * Those files are not AssetMapper assets: their URLs have no digest, and the
+     * dev server only sends Last-Modified, so browsers may reuse a stale room
+     * background for hours. The engine appends this value to every image URL.
+     */
+    private function gameAssetVersion(): string
+    {
+        $dir = $this->getParameter('kernel.project_dir').'/public/game';
+        $version = 0;
+
+        foreach (['maps', 'sprites', 'ui'] as $subdir) {
+            foreach (glob($dir.'/'.$subdir.'/*') ?: [] as $file) {
+                if (is_file($file)) {
+                    $version = max($version, (int) filemtime($file));
+                }
+            }
+        }
+
+        return $version > 0 ? (string) $version : '1';
     }
 
     /** Dev-only page showing every row of the character sprite sheets. */

@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { EngineV2 } from '../game/engine-v2.js';
 import { Input } from '../game/input.js';
-import { fetchMap, loadImage, preloadNeighbors } from '../game/map-loader.js';
+import { fetchMap, loadImage, preloadNeighbors, setAssetVersion } from '../game/map-loader.js';
 import { loadCharacter } from '../game/character.js';
 import { MapEditor } from '../game/map-editor.js';
 import { GameTerminal } from '../game/terminal.js';
@@ -117,6 +117,7 @@ export default class extends Controller {
   static values = {
     maps: Object,
     tracks: Object,
+    assetVersion: String,
     api: String,
     access: String,
     csrf: String,
@@ -137,6 +138,10 @@ export default class extends Controller {
   };
 
   async connect() {
+    // Must run before the first loadImage(): it versions every art URL so a
+    // freshly converted room background is not served from the browser cache.
+    setAssetVersion(this.assetVersionValue);
+
     this.ctx = this.canvasTarget.getContext('2d');
     this.mapCache = {};
     this.objects = [];

@@ -648,7 +648,21 @@ export class EngineV2 {
     }
   }
 
+  /**
+   * Solid box of an NPC. By default a small box centred on the NPC. A map can give an NPC a full-body
+   * box with "solid": { "w": 90, "h": 150 }: it stands on the NPC's feet (npc.x, npc.y), like the sprite,
+   * and "ox" / "oy" nudge it. The player's reach for talking uses the same box.
+   */
   npcBox(npc) {
+    const solid = npc.solid;
+    if (solid && Number.isFinite(solid.w) && Number.isFinite(solid.h) && solid.w > 0 && solid.h > 0) {
+      return {
+        x: npc.x - solid.w / 2 + (solid.ox ?? 0),
+        y: npc.y - solid.h + (solid.oy ?? 0),
+        w: solid.w,
+        h: solid.h,
+      };
+    }
     return {
       x: npc.x - NPC_SOLID.w / 2,
       y: npc.y - NPC_SOLID.h / 2,

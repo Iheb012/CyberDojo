@@ -186,8 +186,16 @@ python tools/convert-art.py
 ```
 
 The script converts map PNGs to WebP at quality 90 and copies sprite PNGs
-as-is (pixel art is kept lossless). See `art-src/README.md` for the expected
-file names.
+as-is (pixel art is kept lossless). It also resizes each room WebP to the
+`width` x `height` declared in `assets/game/maps/<room>.json`, because the
+engine always draws the background stretched to that world size. See
+`art-src/README.md` for the expected file names.
+
+`public/game/` is outside AssetMapper, so these URLs have no digest. The game
+page passes a version derived from the art files' mtimes and the engine appends
+it to every image URL: after `tools/convert-art.py`, a normal page reload shows
+the new art (no `Ctrl+F5` needed). Reload rather than walking out of a room and
+back, because the engine keeps loaded images for the session.
 
 ## Game music
 

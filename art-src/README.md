@@ -13,6 +13,14 @@ The script writes WebP versions of the room illustrations to `public/game/maps/`
 and copies the pixel-art sprite sheets to `public/game/sprites/` unchanged
 (PNG keeps the hard edges).
 
+Room art can be any resolution: the game draws a background stretched to the
+`width` x `height` declared in `assets/game/maps/<room>.json`, so the converter
+resizes the WebP to that declared size (it prints `fitted WxH -> WxH` when it
+does). Keep the source's aspect ratio — a different ratio will be squashed.
+
+Reload the game page after converting: image URLs carry a version taken from the
+files' mtimes, and the engine caches loaded images for the session.
+
 | Source | Output |
 | --- | --- |
 | `dojo.png` | `public/game/maps/dojo.webp` |

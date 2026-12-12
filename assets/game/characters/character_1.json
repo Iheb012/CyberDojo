@@ -628,12 +628,12 @@
       ],
       "idle": 1,
       "fps": 8,
-      "playerScale": 6,
+      "playerScale": 5.5,
       "hitbox": {
         "w": 8,
-        "h": 5,
+        "h": 12,
         "offsetX": 12,
-        "offsetY": 10
+        "offsetY": 9
       },
       "price": 100,
       "shop": true
@@ -699,7 +699,7 @@
       "shop": true
     },
     "skin-23": {
-      "name": "Skin 23",
+      "name": "Prince",
       "src": "/game/sprites/character_23_frame32x32.png",
       "columns": 3,
       "frameWidth": 32,
@@ -720,9 +720,9 @@
       "fps": 8,
       "playerScale": 6,
       "hitbox": {
-        "w": 8,
-        "h": 5,
-        "offsetX": 12,
+        "w": 10,
+        "h": 8,
+        "offsetX": 11,
         "offsetY": 10
       },
       "price": 150,

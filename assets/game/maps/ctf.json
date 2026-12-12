@@ -344,25 +344,5 @@
       "label": "Mur des annonces"
     }
   ],
-  "npcs": [
-    {
-      "id": "arbitre",
-      "x": 561,
-      "y": 440,
-      "sprite": "sensei-idle",
-      "spriteIdle": "sensei-idle",
-      "spriteTalk": "sensei-talk",
-      "scale": 2,
-      "frames": {
-        "idle": 1,
-        "talk": 4
-      },
-      "fps": {
-        "idle": 1,
-        "talk": 5
-      },
-      "dialog": "ctf_intro",
-      "name": "Arbitre"
-    }
-  ]
+  "npcs": []
 }

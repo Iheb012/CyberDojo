@@ -52,6 +52,7 @@
              data-game-roles-value="{{ app.user ? app.user.roles|json_encode|e('html_attr') : '[]' }}"
              data-game-editor-value="{{ path('app_game_editor') }}"
              data-game-debug-value="{{ app.environment == 'dev' ? 'true' : 'false' }}"
+             data-game-asset-version-value="{{ game_asset_version }}"
              data-game-maps-value="{{ game_map_urls|json_encode|e('html_attr') }}"
               data-game-tracks-value="{{ game_tracks|json_encode|e('html_attr') }}">
             <header class="game-hud">

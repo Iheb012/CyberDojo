@@ -108,10 +108,10 @@
       },
       "to": "hall",
       "spawn": {
-        "x": 1175,
-        "y": 150
+        "x": 1040,
+        "y": 289
       },
-      "facing": "down"
+      "facing": "left"
     }
   ],
   "slots": [

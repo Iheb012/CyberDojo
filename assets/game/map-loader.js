@@ -4,6 +4,26 @@
 const mapCache = new Map();
 const imageCache = new Map();
 
+// Room art, sprites and UI frames live in public/game/, outside AssetMapper, so
+// their URLs carry no digest. The controller passes a version derived from the
+// files' mtimes; without it a browser can keep showing an old room background
+// for hours after tools/convert-art.py rewrote it (Last-Modified only = heuristic
+// caching).
+let assetVersion = '';
+
+export function setAssetVersion(version) {
+  assetVersion = version === undefined || version === null ? '' : String(version);
+}
+
+/** Append the game art version to a public image URL (idempotent). */
+export function versionedUrl(url) {
+  if (!assetVersion || !url || url.startsWith('data:') || url.includes('?v=')) {
+    return url;
+  }
+
+  return `${url}${url.includes('?') ? '&' : '?'}v=${encodeURIComponent(assetVersion)}`;
+}
+
 export async function fetchMap(url) {
   if (!mapCache.has(url)) {
     const response = await fetch(url, { credentials: 'same-origin' });
@@ -17,8 +37,9 @@ export async function fetchMap(url) {
 }
 
 export function loadImage(url) {
-  if (imageCache.has(url)) {
-    return imageCache.get(url);
+  const source = versionedUrl(url);
+  if (imageCache.has(source)) {
+    return imageCache.get(source);
   }
 
   const promise = new Promise((resolve, reject) => {
@@ -26,13 +47,13 @@ export function loadImage(url) {
     image.decoding = 'async';
     image.addEventListener('load', () => resolve(image), { once: true });
     image.addEventListener('error', () => {
-      imageCache.delete(url);
-      reject(new Error(`Image ${url} failed to load`));
+      imageCache.delete(source);
+      reject(new Error(`Image ${source} failed to load`));
     }, { once: true });
-    image.src = url;
+    image.src = source;
   });
 
-  imageCache.set(url, promise);
+  imageCache.set(source, promise);
   return promise;
 }
 
