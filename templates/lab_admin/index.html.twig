@@ -10,6 +10,7 @@
             <h1 class="page-title">Labs chronométrés</h1>
             <p class="page-subtitle">Un lab s'ajoute depuis la page d'un module (bouton « Ajouter un lab »).</p>
         </div>
+        <a href="{{ path('app_admin_challenge_index') }}" class="btn-cyber-outline">Gérer les défis</a>
     </div>
 
     {% for message in app.flashes('success') %}

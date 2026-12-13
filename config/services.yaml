@@ -25,6 +25,11 @@ services:
         arguments:
             $rooms: '%game.maps%'
 
+    # The challenge admin form offers the rooms of config/packages/game.yaml.
+    App\Form\ChallengeType:
+        arguments:
+            $rooms: '%game.maps%'
+
     App\Service\MapValidator:
         arguments:
             $projectDir: '%kernel.project_dir%'

@@ -1,0 +1,21 @@
+{% extends 'terminal_base.html.twig' %}
+
+{% block title %}{{ challenge.id ? 'Modifier' : 'Nouveau' }} défi{% endblock %}
+
+{% block terminal_content %}
+    <a href="{{ path('app_admin_challenge_index') }}" class="back-link">← Retour aux défis</a>
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">{{ challenge.id ? 'Modifier le défi' : 'Nouveau défi' }}</h1>
+            <p class="page-subtitle">Soit rattaché à un module de cours, soit placé dans une salle (salle + emplacement).</p>
+        </div>
+    </div>
+
+    <div class="cyber-form-panel">
+        {{ form_start(form) }}
+            {{ form_widget(form) }}
+            <button type="submit" class="btn-cyber" style="margin-top: 16px;">Enregistrer le défi</button>
+        {{ form_end(form) }}
+    </div>
+{% endblock %}

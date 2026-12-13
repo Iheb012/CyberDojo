@@ -33,7 +33,10 @@ adjust `.game-course-screen`, `.game-course-close`, `.game-course-exit` if the a
    listed from the lobby.
 2. Course in that category, then **modules** (field *Emplacement* = the slot id of the room map, e.g. `web-03`; leave empty
    to hide the module from the room but keep it in the catalogue).
-3. Challenges: attach them to a **module** (field `module`). Do not set `salle`/`slot` on them: a slot belongs to the module.
+3. Challenges: `/admin/challenges` (or **+ Ajouter un défi** on a module page). Attach a challenge to a **module** (it then opens in
+   the course window and `salle`/`slot` are cleared: a slot belongs to the module) or place it in a room (dojo, ctf, rewards,
+   lobby: salle + slot). The flag is typed once and stored hashed. A challenge that already has submissions is deactivated, not
+   deleted.
 4. Labs: on the module page (admin) use **+ Ajouter un lab**; `/admin/labs` lists, edits and deletes them. The form checks the
    scenario JSON (structure, regexes, presence of `{{FLAG}}`) and the docker-compose path (`folder/file.yml` under `public/labs/`).
 

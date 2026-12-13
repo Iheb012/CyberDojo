@@ -18,6 +18,9 @@
                     <a href="{{ path('app_admin_module_edit', {'id': module.id}) }}" class="btn-cyber-outline">
                         ✎ Modifier le module
                     </a>
+                    <a href="{{ path('app_admin_challenge_new', {'module': module.id}) }}" class="btn-cyber-outline">
+                        + Ajouter un défi
+                    </a>
                     <a href="{{ path('app_admin_lab_new', {'id': module.id}) }}" class="btn-cyber-outline">
                         + Ajouter un lab
                     </a>

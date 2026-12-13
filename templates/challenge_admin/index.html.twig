@@ -1,0 +1,50 @@
+{% extends 'terminal_base.html.twig' %}
+
+{% block title %}Défis — administration{% endblock %}
+
+{% block terminal_content %}
+    <a href="{{ path('app_courses') }}" class="back-link">← Retour aux catégories</a>
+
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Défis</h1>
+            <p class="page-subtitle">Défis de modules (fenêtre de cours) et défis placés dans les salles.</p>
+        </div>
+        <a href="{{ path('app_admin_challenge_new') }}" class="btn-cyber">+ Nouveau défi</a>
+    </div>
+
+    {% for message in app.flashes('success') %}
+        <div class="flash-cyber">{{ message }}</div>
+    {% endfor %}
+
+    <div class="cyber-card">
+        {% for challenge in challenges %}
+            <div style="display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px dashed var(--neon-border-subtle);">
+                <div>
+                    <strong>{{ challenge.titre }}</strong>
+                    <span class="cyber-badge">{{ challenge.difficulte }}</span>
+                    {% if not challenge.actif %}<span class="cyber-badge">Inactif</span>{% endif %}
+                    <div class="cyber-card-desc">
+                        {% if challenge.module %}
+                            {{ challenge.module.course.titre ?? '—' }} › {{ challenge.module.titre }}
+                        {% elseif challenge.salle %}
+                            Salle {{ challenge.salle }}{% if challenge.slot %} · {{ challenge.slot }}{% endif %}
+                        {% else %}
+                            Non placé
+                        {% endif %}
+                        · {{ challenge.points }} pts
+                    </div>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <a href="{{ path('app_admin_challenge_edit', {id: challenge.id}) }}" class="btn-cyber-outline">✎ Modifier</a>
+                    <form method="post" action="{{ path('app_admin_challenge_delete', {id: challenge.id}) }}" onsubmit="return confirm('Supprimer ce défi ? S\'il a déjà des tentatives, il sera seulement désactivé.');">
+                        <input type="hidden" name="_token" value="{{ csrf_token('delete_challenge_' ~ challenge.id) }}">
+                        <button type="submit" class="btn-cyber-outline">🗑 Supprimer</button>
+                    </form>
+                </div>
+            </div>
+        {% else %}
+            <p class="cyber-card-desc">Aucun défi pour le moment.</p>
+        {% endfor %}
+    </div>
+{% endblock %}
