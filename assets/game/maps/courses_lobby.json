@@ -285,5 +285,62 @@
       "label": "Mon progrès"
     }
   ],
-  "npcs": []
+  "npcs": [
+    {
+      "id": "bibliothecaire",
+      "name": "La Bibliothécaire",
+      "x": 585,
+      "y": 300,
+      "sprite": "librarian",
+      "atlas": {
+        "w": 40,
+        "h": 52,
+        "anims": [
+          "idle",
+          "walk",
+          "talk",
+          "think"
+        ],
+        "dirs": [
+          "down",
+          "left",
+          "up",
+          "right"
+        ]
+      },
+      "scale": 3.5,
+      "frames": {
+        "idle": 2,
+        "walk": 3,
+        "talk": 3,
+        "think": 2
+      },
+      "fps": {
+        "idle": 2,
+        "walk": 6,
+        "talk": 4,
+        "think": 2
+      },
+      "behavior": {
+        "random": true,
+        "talk": 2400,
+        "idleMin": 1800,
+        "idleMax": 5000,
+        "walkChance": 0,
+        "thinkChance": 0.4
+      },
+      "solid": {
+        "w": 60,
+        "h": 136
+      },
+      "dialog": "bibliothecaire_intro",
+      "lines": [
+        "Bienvenue au Hall des cours !",
+        "Le catalogue est sur le tableau, à droite de l'accueil.",
+        "Lisez un module, passez ses défis, puis le lab chronométré vous attend.",
+        "Votre progrès est affiché sur le panneau, en bas.",
+        "Chut… ici, on lit en silence."
+      ]
+    }
+  ]
 }
